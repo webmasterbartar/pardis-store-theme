@@ -1,0 +1,1024 @@
+
+
+// 1. Register Custom Menu Location
+function register_mega_menu() {
+    register_nav_menus(array(
+        'mega_menu' => 'Mega Menu'
+    ));
+}
+add_action('init', 'register_mega_menu');
+
+// 1. Add custom fields to menu item
+function add_menu_image_field($item_id, $item) {
+    $menu_image = get_post_meta($item_id, '_menu_item_image', true);
+    ?>
+    <div class="field-menu-image description-wide" style="margin: 5px 0;">
+        <label for="edit-menu-item-image-<?php echo $item_id; ?>">
+            <?php _e('Menu Item Image'); ?><br />
+            <input type="hidden" class="menu-item-image" 
+                name="menu-item-image[<?php echo $item_id; ?>]" 
+                id="edit-menu-item-image-<?php echo $item_id; ?>" 
+                value="<?php echo esc_attr($menu_image); ?>" />
+            <img src="<?php echo esc_attr($menu_image); ?>" class="menu-item-image-preview" style="max-width: 100px; max-height: 100px; margin: 5px 0; display: <?php echo $menu_image ? 'block' : 'none'; ?>;" />
+            <button type="button" class="upload-menu-item-image button"><?php _e('Upload Image'); ?></button>
+            <button type="button" class="remove-menu-item-image button" style="display: <?php echo $menu_image ? 'inline-block' : 'none'; ?>;"><?php _e('Remove Image'); ?></button>
+        </label>
+    </div>
+    <?php
+}
+add_action('wp_nav_menu_item_custom_fields', 'add_menu_image_field', 10, 2);
+
+// 2. Save the image URL
+function save_menu_image($menu_id, $menu_item_db_id) {
+    if (isset($_POST['menu-item-image'][$menu_item_db_id])) {
+        update_post_meta($menu_item_db_id, '_menu_item_image', $_POST['menu-item-image'][$menu_item_db_id]);
+    }
+}
+add_action('wp_update_nav_menu_item', 'save_menu_image', 10, 2);
+
+// 3. Add Media Uploader Script
+function add_menu_image_script() {
+    if (get_current_screen()->base !== 'nav-menus') return;
+    
+    wp_enqueue_media();
+    add_action('admin_print_footer_scripts', 'wp_print_media_templates');
+    ?>
+    <script type="text/javascript">
+    jQuery(document).ready(function($) {
+        $(document).on('click', '.upload-menu-item-image', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            var button = $(this);
+            var imageInput = button.siblings('.menu-item-image');
+            var imagePreview = button.siblings('.menu-item-image-preview');
+            var removeButton = button.siblings('.remove-menu-item-image');
+            
+            var mediaUploader;
+            
+            if (mediaUploader) {
+                mediaUploader.open();
+                return;
+            }
+            
+            mediaUploader = wp.media({
+                title: 'انتخاب یا آپلود تصویر',
+                button: {
+                    text: 'استفاده از این تصویر'
+                },
+                library: {
+                    type: 'image'
+                },
+                multiple: false
+            });
+
+            mediaUploader.on('select', function() {
+                var attachment = mediaUploader.state().get('selection').first().toJSON();
+                imageInput.val(attachment.url);
+                imagePreview.attr('src', attachment.url).show();
+                removeButton.show();
+            });
+
+            mediaUploader.open();
+        });
+
+        $(document).on('click', '.remove-menu-item-image', function(e) {
+            e.preventDefault();
+            var button = $(this);
+            var imageInput = button.siblings('.menu-item-image');
+            var imagePreview = button.siblings('.menu-item-image-preview');
+            
+            imageInput.val('');
+            imagePreview.attr('src', '').hide();
+            button.hide();
+        });
+    });
+    </script>
+    <?php
+}
+add_action('admin_footer', 'add_menu_image_script');
+
+// 4. Modify the menu item output to include the image
+function modify_menu_item_output($item_output, $item) {
+    $menu_image = get_post_meta($item->ID, '_menu_item_image', true);
+    if ($menu_image) {
+        $svg  = '<svg class="menu-item-image" role="img" aria-label="menu item icon" viewBox="0 0 24 24">';
+        $svg .= '<image href="' . esc_url($menu_image) . '" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" />';
+        $svg .= '</svg>';
+        $item_output = '<div class="menu-item-content">' . $svg . $item_output . '</div>';
+    } else {
+        $item_output = '<div class="menu-item-content">' . $item_output . '</div>';
+    }
+    return $item_output;
+}
+add_filter('walker_nav_menu_start_el', 'modify_menu_item_output', 10, 2);
+
+// 2. Create Shortcode
+function custom_mega_menu_shortcode() {
+    ob_start();
+    ?>
+    <style>
+        .mega-menu-container {
+            position: relative;
+            font-family: "YekanBakhFaNum", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            direction: rtl;
+        }
+        
+        .mega-menu-button {
+            color: #000;
+            padding: 0px 0px;
+            border: none;
+            cursor: pointer;
+            font-family: "YekanBakhFaNum", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .mega-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+            z-index: 1000;
+            width: 250px;
+            margin-top: 10px;
+            border-radius: 8px;
+            font-family: "YekanBakhFaNum", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        
+        .mega-menu.active {
+            display: block;
+        }
+        
+        .menu-columns {
+            display: flex;
+            position: relative;
+            height: 100%;
+        }
+        
+        .menu-column {
+            width: 250px;
+            background: white;
+            border-left: 1px solid #eee;
+            height: 100%;
+            position: relative;
+            z-index: 1000;
+            box-shadow: -4px 0 8px 0 rgba(0, 0, 0, .08);
+            margin-right: 0;
+        }
+
+        /* Dedicated fourth column container (independent of third) */
+        .menu-column.column-4 {
+            position: absolute;
+            top: 0;
+            right: 748px; /* 3 * 250px */
+            display: none;
+            background: transparent;
+            box-shadow: none;
+            border-left: none;
+        }
+        .menu-column.column-4 .level-4 {
+            display: block;
+            position: static;
+            width: 250px;
+            height: 100%;
+            background: #f1f8ff;
+            box-shadow: -4px 0 8px 0 rgba(0, 0, 0, .06);
+            border-radius: 8px 0 0 8px;
+            overflow-y: auto;
+        }
+
+        /* Webkit browsers (Chrome, Safari) scrollbar styling */
+        .menu-column::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .menu-column::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .menu-column::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 3px;
+        }
+
+        .menu-column::-webkit-scrollbar-thumb:hover {
+            background: #666;
+        }
+        
+        .menu-item {
+            padding: 0;
+            cursor: pointer;
+            position: relative;
+            color: #333;
+            transition: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #f0f0f0;
+            background: white;
+        }
+        
+        .menu-item:hover {
+            background: #f0f4ff;
+            color: #4169E1;
+            z-index: 1001;
+        }
+        
+        .menu-item.has-children > .menu-item-content:after {
+            content: '';
+            margin-right: 10px;
+            margin-left: 15px;
+            width: 16px;
+            height: 16px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill='%234169E1' d='M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: contain;
+            display: inline-block;
+            transform: rotate(180deg);
+        }
+        
+        .menu-item.has-children > .menu-item-content:hover:after {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill='%234169E1' d='M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z'/%3E%3C/svg%3E");
+            transform: rotate(180deg);
+        }
+        
+        /* Remove default arrow */
+        .menu-item.has-children:after {
+            content: none;
+        }
+        
+        /* Mobile menu styles */
+        @media (max-width: 768px) {
+            .menu-item.has-children > .menu-item-content:after {
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill='%234169E1' d='M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z'/%3E%3C/svg%3E");
+                margin-right: 5px;
+                margin-left: 10px;
+                transform: none;
+                width: 18px;
+                height: 18px;
+            }
+            
+            .menu-item.has-children > .menu-item-content:hover:after {
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill='%234169E1' d='M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z'/%3E%3C/svg%3E");
+                transform: none;
+            }
+        }
+        
+        /* First level submenu */
+        .submenu {
+            display: none;
+            position: absolute;
+            right: auto;
+            left: -250px;
+            top: 0;
+            background: white;
+            width: 250px;
+            box-shadow: -4px 0 8px 0 rgba(0, 0, 0, .06);
+            border-radius: 8px 0 0 8px;
+            z-index: 999;
+        }
+        
+        .menu-item:hover > .submenu {
+            display: block;
+        }
+
+        /* Header style for active item in submenu */
+        .submenu-header {
+            padding: 12px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eee;
+            color: #4169E1;
+            font-weight: bold;
+        }
+
+        .submenu-header .header-link {
+            color: #4169E1;
+            text-decoration: none;
+            display: block;
+            width: 100%;
+        }
+
+        .submenu-header .header-link:hover {
+      
+        }
+
+        /* Second level submenu */
+        .submenu .submenu {
+            right: 100%;
+            left: auto;
+            top: -48px !important;
+            background: #f1f8ff;
+            z-index: 998;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #888 #f1f1f1;
+        }
+
+        /* Third level submenu container (for fourth column) */
+        .submenu .submenu .submenu {
+            right: 100%;
+            left: auto;
+            top: -48px !important;
+            background: #f1f8ff;
+            z-index: 1001; /* ensure above previous columns */
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #888 #f1f1f1;
+        }
+
+        /* Scrollbar styling for third column */
+        .submenu .submenu::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .submenu .submenu::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .submenu .submenu::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 3px;
+        }
+
+        .submenu .submenu::-webkit-scrollbar-thumb:hover {
+            background: #666;
+        }
+
+        /* Scrollbar styling for fourth column */
+        .submenu .submenu .submenu::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .submenu .submenu .submenu::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .submenu .submenu .submenu::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 3px;
+        }
+
+        .submenu .submenu .submenu::-webkit-scrollbar-thumb:hover {
+            background: #666;
+        }
+
+        /* Style for items in the third column */
+        .submenu .submenu .menu-item {
+            background: #f1f8ff;
+            border-bottom: 1px solid rgba(0, 0, 0, .06);
+        }
+
+        .submenu .submenu .menu-item:hover {
+            background: #e5f1ff;
+        }
+
+        /* Style for items in the fourth column */
+        .submenu .submenu .submenu .menu-item {
+            background: #f1f8ff;
+            border-bottom: 1px solid rgba(0, 0, 0, .06);
+        }
+
+        .submenu .submenu .submenu .menu-item:hover {
+            background: #e5f1ff;
+        }
+
+        /* Layered shadow effect */
+        .menu-column {
+            box-shadow: -4px 0 8px 0 rgba(0, 0, 0, .08);
+        }
+
+        .submenu {
+            box-shadow: -4px 0 8px 0 rgba(0, 0, 0, .06);
+        }
+
+        .menu-link {
+            color: #333;
+            text-decoration: none;
+            display: block;
+            width: 100%;
+            padding: 12px 0px;
+            flex-grow: 1;
+        }
+
+        .menu-item.has-children > a {
+            padding-left: 40px;
+        }
+
+        .submenu .menu-item {
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+        /* Remove all transitions and animations */
+        .menu-item,
+        .submenu,
+        .menu-item.has-children:after {
+            transition: none;
+        }
+
+        .submenu {
+            transform: none;
+            opacity: 1;
+        }
+
+        /* Special styling for second column */
+        .active-item-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eee;
+            z-index: 2;
+        }
+
+        .submenu-items {
+            padding-top: 48px;
+            height: calc(100% - 48px);
+            overflow-y: auto;
+        }
+
+        .menu-item-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding-right: 6px;
+        }
+        
+        .menu-item-image {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            margin-right: 5px;
+        }
+		
+		
+		.menu-column > div > .menu-item-content > .menu-link {
+			padding-right:0px !important;
+		}
+
+        /* Mobile Styles */
+        @media screen and (max-width: 768px) {
+            .mega-menu-container {
+                position: relative;
+                background: none;
+            }
+
+            .mega-menu {
+                display: none;
+                position: fixed;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                margin: 0;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 9999999999;
+            }
+
+            .mega-menu.active {
+                display: block;
+            }
+
+            .menu-columns {
+                height: 100vh;
+                position: fixed;
+                width: 80%;
+                right: 0;
+                top: 0;
+                background: white;
+                overflow-y: auto;
+            }
+
+            .menu-column {
+                position: relative;
+                width: 100%;
+                height: auto;
+                background: white;
+                overflow-y: auto;
+                transform: none;
+                box-shadow: none;
+            }
+
+            /* حذف تمام transform ها و transition ها */
+            .menu-column, .submenu {
+                transform: none !important;
+                transition: none !important;
+            }
+
+            /* تغییر استایل زیرمنوها در موبایل */
+            .submenu {
+                position: relative;
+                left: auto;
+                right: auto;
+                top: auto !important;
+                width: 100%;
+                height: auto !important;
+                display: none;
+                box-shadow: none;
+                background: #f8f9fa;
+                max-height: none;
+                overflow-y: visible;
+                margin-top: 0;
+                margin-right: 0;
+                padding-right: 0px;
+                border-radius: 0;
+            }
+
+            /* حذف هدر زیرمنو در موبایل */
+            .submenu-header {
+                display: none;
+            }
+            
+            /* تغییر استایل زیرمنوهای سطح دوم و سوم */
+            .submenu .menu-item {
+                padding-right: 15px;
+                background: #f1f8ff;
+            }
+
+            .submenu .submenu .menu-item {
+                padding-right: 4px;
+                background: #e5f1ff;
+            }
+
+            /* تایپوگرافی ستون‌ها در موبایل */
+            .submenu-header {
+                font-size: 14px;
+            }
+            .mega-menu .menu-item {
+                font-size: 14px;
+            }
+            .desktop-menu .main-menu li a {
+                font-size: 14px;
+            }
+            
+            /* اطمینان از اینکه زیرمنوها زیر آیتم اصلی باز شوند */
+            .menu-item.has-children {
+                position: relative;
+                flex-direction: column;
+            }
+            
+            .menu-item.has-children .submenu {
+                position: static;
+                width: 100%;
+                left: 0;
+                right: 0;
+            }
+            
+
+            
+            .menu-item.has-children.submenu-open:after {
+                content: '↑';
+            }
+
+            /* استایل آیتم‌های منو در موبایل */
+            .menu-item {
+                border-bottom: 1px solid #f0f0f0;
+                padding: 0;
+            }
+
+            .menu-link {
+                padding: 12px 0px; /* کمی فشرده تر */
+                font-size: 13px;   /* فونت کوچکتر برای موبایل */
+                line-height: 1.8;
+            }
+
+            .menu-item-content {
+                gap: 8px; /* کمی جمع و جورتر */
+            }
+
+            .menu-item-image {
+                width: 20px;
+                height: 20px;
+            }
+
+            /* استایل آیکن همبرگر در موبایل */
+            .menu-text {
+                display: none;
+            }
+
+            .hamburger {
+                width: 24px;
+                height: 2px;
+                background: white;
+                position: relative;
+            }
+
+            .hamburger:before,
+            .hamburger:after {
+                content: '';
+                position: absolute;
+                width: 100%;
+                height: 2px;
+                background: white;
+                left: 0;
+            }
+
+            .hamburger:before {
+                top: -6px;
+            }
+
+            .hamburger:after {
+                bottom: -6px;
+            }
+        }
+
+        .mega-menu-button {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-direction: row;
+        }
+    </style>
+
+<div class="header-navigation">
+    <!-- منوی مگا -->
+    <nav class="mega-menu-container" role="navigation" aria-label="دسته‌بندی محصولات">
+        <button class="mega-menu-button" aria-expanded="false" aria-controls="mega-menu">
+<svg class="menu-icon" 
+     xmlns="http://www.w3.org/2000/svg" 
+     role="img" 
+     aria-label="menu icon" 
+     viewBox="0 0 24 24" 
+     width="50" 
+     height="50">
+  <!-- بک‌گراند -->
+  <rect x="0" y="0" width="24" height="24" rx="6" ry="6" fill="rgba(0, 91, 198, 0.1)"></rect>
+  
+  <!-- خطوط منو (آبی) -->
+  <rect x="4" y="6" width="16" height="2" rx="1" fill="#005BC6"></rect>
+  <rect x="4" y="11" width="16" height="2" rx="1" fill="#005BC6"></rect>
+  <rect x="4" y="16" width="16" height="2" rx="1" fill="#005BC6"></rect>
+</svg>
+
+            <span class="menu-text">دسته‌بندی محصولات</span>
+        </button>
+        
+        <div id="mega-menu" class="mega-menu" aria-hidden="true">
+            <div class="menu-columns">
+                <div class="menu-column">
+                    <?php
+                    $locations = get_nav_menu_locations();
+                    if (isset($locations['mega_menu'])) {
+                        wp_nav_menu(array(
+                            'menu'            => $locations['mega_menu'],
+                            'container'       => false,
+                            'items_wrap'      => '<ul class="mega-menu-list">%3$s</ul>',
+                            'walker'          => new Custom_Mega_Menu_Walker()
+                        ));
+                    }
+                    ?>
+                </div>
+                <div class="menu-column column-4">
+                    <div class="level-4"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- منوی دسکتاپ -->
+    <nav class="desktop-menu" role="navigation" aria-label="منوی اصلی">
+        <ul class="main-menu">
+            <li class="hide-mobile">
+                <a href="/category/blog">
+                    <span>مقالات</span>
+                </a>
+            </li>
+            <li class="hide-mobile">
+                <a href="/about-us">
+                    <span>درباره ما</span>
+                </a>
+            </li>
+            <li class="hide-mobile">
+                <a href="/contact-us">
+                    <span>تماس با ما</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+</div>
+
+<style>
+/* استایل‌های پایه */
+.header-navigation {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.main-menu {
+    display: flex;
+    gap: 20px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-family: "YekanBakhFaNum", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.main-menu li a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: #000000;
+font-size:16px;
+font-weight:400;
+}
+
+.main-menu li a:hover,
+.main-menu li.current-menu-item a {
+    color: #13369D !important;
+}
+
+.menu-icon {
+    width: 25px !important;
+    height: 25px !important;
+}
+
+.mega-menu-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-direction: row;
+}
+
+.mega-menu-button .menu-icon {
+    margin-right: 0px;
+}
+
+/* استایل‌های موبایل */
+@media (max-width: 768px) {
+.menu-icon {
+    width: 34px !important;
+    height:34px !important;
+}
+    .hide-mobile {
+        display: none !important;
+    }
+    
+            .main-menu {
+                gap: 10px;
+            }
+	
+	.header-navigation{
+		gap:0px;
+	}
+
+    /* استایل خاص برای دکمه مقایسه در موبایل */
+    .show-always a {
+        padding: 8px;
+    }
+}
+
+/* استایل‌های هاور */
+.main-menu li a:hover {
+    color: #007bff;
+}
+	
+	.mega-menu ul{
+		padding:0;
+		padding-top:12px !important;
+	}
+	
+
+.menu-icon:hover {
+    fill: #007bff;
+}
+</style>
+
+    <script>
+    jQuery(document).ready(function($) {
+        // تشخیص حالت موبایل
+        var isMobile = window.innerWidth <= 768;
+        
+        function setSubmenuHeights() {
+            if (!isMobile) {
+                // فقط در حالت دسکتاپ اجرا شود
+                var firstColumnHeight = $('.menu-column').first().outerHeight();
+                $('.submenu').css('height', firstColumnHeight);
+                $('.submenu .submenu').css('height', firstColumnHeight);
+                $('.submenu .submenu .submenu').css('height', firstColumnHeight);
+            }
+        }
+
+        // باز و بسته کردن منوی اصلی
+        if (!isMobile) {
+            var timeoutId;
+            
+            // برای دسکتاپ از هاور استفاده می‌کنیم
+            $('.mega-menu-container').hover(
+                function() {
+                    clearTimeout(timeoutId);
+                    $('.mega-menu').addClass('active');
+                    setTimeout(setSubmenuHeights, 0);
+                },
+                function(e) {
+                    var $container = $(this);
+                    var $menu = $('.mega-menu');
+                    
+                    timeoutId = setTimeout(function() {
+                        if (!$container.is(':hover') && !$menu.is(':hover')) {
+                            $menu.removeClass('active');
+                        }
+                    }, 100);
+                }
+            );
+
+            $('.mega-menu').hover(
+                function() {
+                    clearTimeout(timeoutId);
+                },
+                function() {
+                    timeoutId = setTimeout(function() {
+                        if (!$('.mega-menu-container').is(':hover') && !$('.mega-menu').is(':hover')) {
+                            $('.mega-menu').removeClass('active');
+                        }
+                    }, 100);
+                }
+            );
+        } else {
+            // برای موبایل همچنان از کلیک استفاده می‌کنیم
+            $('.mega-menu-button').click(function(e) {
+                e.stopPropagation();
+                $('.mega-menu').toggleClass('active');
+            });
+        }
+
+        // اجرای کد مخصوص دسکتاپ
+        if (!isMobile) {
+            // تنظیم ارتفاع در تغییر سایز صفحه
+            $(window).resize(function() {
+                if ($('.mega-menu').hasClass('active')) {
+                    setSubmenuHeights();
+                }
+            });
+
+            // نمایش زیرمنوها در هاور
+            $('.menu-item').on('mouseenter', function() {
+                var $submenu = $(this).find('> .submenu').first();
+                if ($submenu.length) {
+                    var rootTop = $('.menu-column').first().offset().top;
+                    var itemTop = $(this).offset().top;
+                    var topOffset = -(itemTop - rootTop);
+
+                    var depth = $(this).parents('.submenu').length; // تعداد والدهای submenu
+                    var $col4 = $('.menu-column.column-4');
+                    var $slot = $col4.find('.level-4');
+
+                    if (depth >= 2) {
+                        // این زیرمنو، محتوای ستون چهارم است؛ در ستون سوم نشان نده
+                        $submenu.hide();
+                        $slot.html($submenu.html());
+                        $col4.show();
+                    } else {
+                        // برای سطوح 1 و 2 زیرمنو داخل همان ستون نمایش داده شود
+                        $submenu.css({ 'display': 'block', 'top': topOffset + 'px' });
+                        $col4.hide();
+                        $slot.empty();
+                    }
+                    setTimeout(setSubmenuHeights, 0);
+                }
+            }).on('mouseleave', function(e) {
+                var $submenu = $(this).find('> .submenu').first();
+                if (!$submenu.length) return;
+                var related = e.relatedTarget;
+                var intoCol4 = $(related).closest('.menu-column.column-4').length > 0;
+                if (related && ($submenu[0] === related || $.contains($submenu[0], related)) || intoCol4) {
+                    return; // do not hide when moving into submenu
+                }
+                $submenu.css('display', 'none');
+                if (!intoCol4) {
+                    $('.menu-column.column-4').hide();
+                }
+            });
+        } 
+        // اجرای کد مخصوص موبایل
+        else {
+            // حذف رویدادهای هاور در موبایل
+            $('.menu-item').off('mouseenter mouseleave');
+            
+            // تغییر رفتار کلیک روی آیتم‌های منو در موبایل
+            $('.menu-item.has-children').on('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                var $submenu = $(this).find('> .submenu').first();
+                
+                if ($submenu.is(':visible')) {
+                    $submenu.slideUp(200);
+                    $(this).removeClass('submenu-open');
+                } else {
+                    // بستن سایر زیرمنوهای باز در همان سطح
+                    $(this).siblings('.menu-item.has-children.submenu-open').each(function() {
+                        $(this).find('> .submenu').first().slideUp(200);
+                        $(this).removeClass('submenu-open');
+                    });
+                    
+                    $submenu.slideDown(200);
+                    $(this).addClass('submenu-open');
+                }
+            });
+
+            // باز کردن لینک‌ها در تب جدید
+            $('.menu-item > a').on('click', function(e) {
+                // اگر آیتم والد زیرمنو ندارد یا آخرین سطح منو است
+                if (!$(this).parent().hasClass('has-children')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var href = $(this).attr('href');
+                    if (href && href !== '#' && href !== 'about:blank') {
+                        window.open(href, '_blank');
+                        return false;
+                    }
+                }
+            });
+            
+            // باز کردن لینک‌های داخل menu-item-content در تب جدید
+            $('.menu-item-content').on('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var $link = $(this).find('a.menu-link');
+                var href = $link.attr('href');
+                if (href && href !== '#' && href !== 'about:blank') {
+                    window.open(href, '_blank');
+                    return false;
+                }
+            });
+        }
+
+        // بستن منو با کلیک بیرون از آن
+        $(document).click(function(e) {
+            if (!$(e.target).closest('.mega-menu-container').length) {
+                $('.mega-menu').removeClass('active');
+            }
+        });
+        
+        // بستن منو با کلیک روی پس‌زمینه در موبایل
+        $(document).on('click', '.mega-menu', function(e) {
+            if ($(e.target).hasClass('mega-menu')) {
+                $('.mega-menu').removeClass('active');
+            }
+        });
+    });
+    </script>
+    <?php
+    return ob_get_clean();
+}
+add_shortcode('mega_menu', 'custom_mega_menu_shortcode');
+
+// اضافه کردن کلاس Walker جدید
+class Custom_Mega_Menu_Walker extends Walker_Nav_Menu {
+    private $current_item = null;
+
+    public function start_el(&$output, $item, $depth = 0, $args = array(), $id = 0) {
+        $has_children = in_array('menu-item-has-children', $item->classes);
+        $class = $has_children ? 'menu-item has-children' : 'menu-item';
+        
+        if ($has_children) {
+            $this->current_item = $item;
+        }
+        
+        $output .= "<div class='$class' data-id='{$item->ID}'>";
+        
+        $item_output = $args->before;
+        $item_output .= '<a href="' . $item->url . '" class="menu-link">';
+        $item_output .= $args->link_before . apply_filters('the_title', $item->title, $item->ID) . $args->link_after;
+        $item_output .= '</a>';
+        $item_output .= $args->after;
+        
+        $output .= apply_filters('walker_nav_menu_start_el', $item_output, $item);
+    }
+
+    public function end_el(&$output, $item, $depth = 0, $args = array()) {
+        $output .= "</div>\n";
+    }
+
+    public function start_lvl(&$output, $depth = 0, $args = array()) {
+        $output .= "<div class='submenu'>";
+        if ($this->current_item) {
+            $output .= "<div class='submenu-header'>";
+            $output .= "<a href='" . esc_url($this->current_item->url) . "' class='header-link'>";
+            $output .= esc_html($this->current_item->title);
+            $output .= "</a>";
+            $output .= "</div>";
+        }
+    }
+
+    public function end_lvl(&$output, $depth = 0, $args = array()) {
+        $output .= "</div>";
+    }
+}
+
+
+

@@ -1,0 +1,1719 @@
+/* ============================================
+   CSS Variables & Root Styles
+   ============================================ */
+:root {
+    --primary-color: #13369D;
+    --background-light: #FFFFFF;
+    --background-dark: #111521;
+    --secondary-bg: #F0F4FF;
+    --text-primary: #1A1A1A;
+    --text-secondary: #666666;
+    --accent-star: #FFD700;
+    --accent-success: #28A745;
+
+    /* Gray Scale */
+    --gray-50: #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-300: #D1D5DB;
+    --gray-400: #9CA3AF;
+    --gray-500: #6B7280;
+    --gray-600: #4B5563;
+    --gray-700: #374151;
+    --gray-800: #1F2937;
+    --gray-900: #111827;
+
+    /* Spacing */
+    --spacing-1: 0.25rem;
+    --spacing-2: 0.5rem;
+    --spacing-3: 0.75rem;
+    --spacing-4: 1rem;
+    --spacing-6: 1.5rem;
+    --spacing-8: 2rem;
+    --spacing-10: 2.5rem;
+    --spacing-12: 3rem;
+    --spacing-16: 4rem;
+
+    /* Border Radius */
+    --radius-sm: 0.25rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+    --radius-full: 9999px;
+
+    /* Font Family */
+    --font-display: "Vazirmatn", "Tahoma", "Arial", sans-serif;
+}
+
+/* ============================================
+   Reset & Base Styles
+   ============================================ */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    direction: rtl;
+    font-family: var(--font-display);
+}
+
+body {
+    font-family: var(--font-display);
+    background-color: var(--background-light);
+    color: var(--text-primary);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Apply font to all elements */
+*,
+*::before,
+*::after {
+    font-family: inherit;
+}
+
+/* Explicitly set font for form elements and buttons */
+button,
+input,
+textarea,
+select,
+label,
+a,
+span,
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+div {
+    font-family: var(--font-display);
+}
+
+/* ============================================
+   Material Icons
+   ============================================ */
+.material-symbols-outlined {
+    font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24;
+}
+
+/* ============================================
+   Utility Classes - Layout
+   ============================================ */
+.relative {
+    position: relative;
+}
+
+.absolute {
+    position: absolute;
+}
+
+.fixed {
+    position: fixed;
+}
+
+.sticky {
+    position: sticky;
+}
+
+.flex {
+    display: flex;
+}
+
+.grid {
+    display: grid;
+}
+
+.hidden {
+    display: none;
+}
+
+.block {
+    display: block;
+}
+
+.inline-block {
+    display: inline-block;
+}
+
+.inline-flex {
+    display: inline-flex;
+}
+
+.flex-col {
+    flex-direction: column;
+}
+
+.flex-row {
+    flex-direction: row;
+}
+
+.flex-wrap {
+    flex-wrap: wrap;
+}
+
+.flex-nowrap {
+    flex-wrap: nowrap;
+}
+
+.items-center {
+    align-items: center;
+}
+
+.items-start {
+    align-items: flex-start;
+}
+
+.items-end {
+    align-items: flex-end;
+}
+
+.items-stretch {
+    align-items: stretch;
+}
+
+.justify-center {
+    justify-content: center;
+}
+
+.justify-between {
+    justify-content: space-between;
+}
+
+.justify-end {
+    justify-content: flex-end;
+}
+
+.justify-start {
+    justify-content: flex-start;
+}
+
+.grow {
+    flex-grow: 1;
+}
+
+.shrink-0 {
+    flex-shrink: 0;
+}
+
+.flex-1 {
+    flex: 1 1 0%;
+}
+
+.w-full {
+    width: 100%;
+}
+
+.h-full {
+    height: 100%;
+}
+
+.min-h-screen {
+    min-height: 100vh;
+}
+
+.max-w-7xl {
+    max-width: 80rem;
+}
+
+.max-w-64 {
+    max-width: 16rem;
+}
+
+.max-w-480px {
+    max-width: 480px;
+}
+
+.min-w-0 {
+    min-width: 0;
+}
+
+.min-w-40 {
+    min-width: 10rem;
+}
+
+.overflow-hidden {
+    overflow: hidden;
+}
+
+.overflow-x-hidden {
+    overflow-x: hidden;
+}
+
+.overflow-x-auto {
+    overflow-x: auto;
+}
+
+/* ============================================
+   Utility Classes - Spacing
+   ============================================ */
+.gap-1 {
+    gap: 0.25rem;
+}
+
+.gap-2 {
+    gap: 0.5rem;
+}
+
+.gap-3 {
+    gap: 0.75rem;
+}
+
+.gap-4 {
+    gap: 1rem;
+}
+
+.gap-6 {
+    gap: 1.5rem;
+}
+
+.gap-8 {
+    gap: 2rem;
+}
+
+.gap-9 {
+    gap: 2.25rem;
+}
+
+.gap-12 {
+    gap: 3rem;
+}
+
+.space-y-1>*+* {
+    margin-top: 0.25rem;
+}
+
+.space-y-2>*+* {
+    margin-top: 0.5rem;
+}
+
+.space-y-6>*+* {
+    margin-top: 1.5rem;
+}
+
+.p-2\.5 {
+    padding: 0.625rem;
+}
+
+.p-3 {
+    padding: 0.75rem;
+}
+
+.p-4 {
+    padding: 1rem;
+}
+
+.p-6 {
+    padding: 1.5rem;
+}
+
+.p-8 {
+    padding: 2rem;
+}
+
+.px-1 {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+}
+
+.px-2 {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+}
+
+.px-3 {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+}
+
+.px-4 {
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+.px-5 {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+}
+
+.px-6 {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+}
+
+.px-10 {
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+}
+
+.py-0\.5 {
+    padding-top: 0.125rem;
+    padding-bottom: 0.125rem;
+}
+
+.py-2 {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+.py-2\.5 {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+}
+
+.py-3 {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+.py-4 {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+}
+
+.py-8 {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+.py-16 {
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+}
+
+.pt-2 {
+    padding-top: 0.5rem;
+}
+
+.pt-4 {
+    padding-top: 1rem;
+}
+
+.pt-8 {
+    padding-top: 2rem;
+}
+
+.pt-16 {
+    padding-top: 4rem;
+}
+
+.pb-4 {
+    padding-bottom: 1rem;
+}
+
+.pb-28 {
+    padding-bottom: 7rem;
+}
+
+.pr-2 {
+    padding-right: 0.5rem;
+}
+
+.pr-3 {
+    padding-right: 0.75rem;
+}
+
+.pl-2 {
+    padding-left: 0.5rem;
+}
+
+.pl-3 {
+    padding-left: 0.75rem;
+}
+
+.mt-4 {
+    margin-top: 1rem;
+}
+
+.mt-8 {
+    margin-top: 2rem;
+}
+
+.mt-16 {
+    margin-top: 4rem;
+}
+
+.mt-auto {
+    margin-top: auto;
+}
+
+.mb-2 {
+    margin-bottom: 0.5rem;
+}
+
+.mb-6 {
+    margin-bottom: 1.5rem;
+}
+
+.mb-8 {
+    margin-bottom: 2rem;
+}
+
+.mx-auto {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* ============================================
+   Utility Classes - Typography
+   ============================================ */
+.text-xs {
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+
+.text-sm {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.text-base {
+    font-size: 1rem;
+    line-height: 1.5rem;
+}
+
+.text-lg {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+}
+
+.text-xl {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+}
+
+.text-2xl {
+    font-size: 1.5rem;
+    line-height: 2rem;
+}
+
+.text-3xl {
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+}
+
+.text-4xl {
+    font-size: 2.25rem;
+    line-height: 2.5rem;
+}
+
+.font-normal {
+    font-weight: 400;
+}
+
+.font-medium {
+    font-weight: 500;
+}
+
+.font-semibold {
+    font-weight: 600;
+}
+
+.font-bold {
+    font-weight: 700;
+}
+
+.font-black {
+    font-weight: 900;
+}
+
+.leading-normal {
+    line-height: 1.5;
+}
+
+.leading-tight {
+    line-height: 1.25;
+}
+
+.tracking-tight {
+    letter-spacing: -0.025em;
+}
+
+.tracking-widest {
+    letter-spacing: 0.1em;
+}
+
+.tracking-015 {
+    letter-spacing: 0.015em;
+}
+
+.tracking--015 {
+    letter-spacing: -0.015em;
+}
+
+.uppercase {
+    text-transform: uppercase;
+}
+
+.lowercase {
+    text-transform: lowercase;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.text-right {
+    text-align: right;
+}
+
+.text-left {
+    text-align: left;
+}
+
+.whitespace-nowrap {
+    white-space: nowrap;
+}
+
+.underline {
+    text-decoration: underline;
+}
+
+.underline-offset-4 {
+    text-underline-offset: 0.25rem;
+}
+
+.line-through {
+    text-decoration: line-through;
+}
+
+/* ============================================
+   Utility Classes - Colors
+   ============================================ */
+.text-primary {
+    color: var(--primary-color);
+}
+
+.text-text-primary {
+    color: var(--text-primary);
+}
+
+.text-text-secondary {
+    color: var(--text-secondary);
+}
+
+.text-white {
+    color: #FFFFFF;
+}
+
+.text-accent-star {
+    color: var(--accent-star);
+}
+
+.text-accent-success {
+    color: var(--accent-success);
+}
+
+.text-gray-200 {
+    color: var(--gray-200);
+}
+
+.text-gray-300 {
+    color: var(--gray-300);
+}
+
+.text-gray-400 {
+    color: var(--gray-400);
+}
+
+.text-gray-500 {
+    color: var(--gray-500);
+}
+
+.text-gray-600 {
+    color: var(--gray-600);
+}
+
+.text-gray-700 {
+    color: var(--gray-700);
+}
+
+.bg-primary {
+    background-color: var(--primary-color);
+}
+
+.bg-background-light {
+    background-color: var(--background-light);
+}
+
+.bg-background-dark {
+    background-color: var(--background-dark);
+}
+
+.bg-secondary-bg {
+    background-color: var(--secondary-bg);
+}
+
+.bg-white {
+    background-color: #FFFFFF;
+}
+
+.bg-gray-50 {
+    background-color: var(--gray-50);
+}
+
+.bg-gray-100 {
+    background-color: var(--gray-100);
+}
+
+.bg-gray-200 {
+    background-color: var(--gray-200);
+}
+
+.bg-gray-600 {
+    background-color: var(--gray-600);
+}
+
+.bg-gray-700 {
+    background-color: var(--gray-700);
+}
+
+.bg-gray-800 {
+    background-color: var(--gray-800);
+}
+
+.bg-gray-900 {
+    background-color: var(--gray-900);
+}
+
+.bg-green-100 {
+    background-color: #D1FAE5;
+}
+
+.bg-green-900 {
+    background-color: #14532D;
+}
+
+.bg-slate-200 {
+    background-color: #E2E8F0;
+}
+
+.bg-slate-400 {
+    background-color: #94A3B8;
+}
+
+.bg-slate-800 {
+    background-color: #1E293B;
+}
+
+.bg-amber-500 {
+    background-color: #F59E0B;
+}
+
+/* ============================================
+   Utility Classes - Borders
+   ============================================ */
+.border {
+    border-width: 1px;
+    border-style: solid;
+}
+
+.border-2 {
+    border-width: 2px;
+    border-style: solid;
+}
+
+.border-b {
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+}
+
+.border-t {
+    border-top-width: 1px;
+    border-top-style: solid;
+}
+
+.border-y {
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-top-style: solid;
+    border-bottom-style: solid;
+}
+
+.border-b-2 {
+    border-bottom-width: 2px;
+    border-bottom-style: solid;
+}
+
+.border-solid {
+    border-style: solid;
+}
+
+.border-0 {
+    border-width: 0;
+    border-style: none;
+}
+
+.border-none {
+    border: none;
+}
+
+/* Remove default button border */
+button {
+    border: none;
+}
+
+/* Border colors - apply to all borders by default */
+.border-gray-200 {
+    border-color: var(--gray-200);
+}
+
+.border-gray-300 {
+    border-color: var(--gray-300);
+}
+
+.border-gray-600 {
+    border-color: var(--gray-600);
+}
+
+.border-gray-700 {
+    border-color: var(--gray-700);
+}
+
+.border-gray-800 {
+    border-color: var(--gray-800);
+}
+
+.border-primary {
+    border-color: var(--primary-color);
+}
+
+.border-transparent {
+    border-color: transparent;
+}
+
+.border-primary\/20 {
+    border-color: rgba(19, 54, 157, 0.2);
+}
+
+.border-l-0 {
+    border-left-width: 0;
+}
+
+.border-r-0 {
+    border-right-width: 0;
+}
+
+.rounded {
+    border-radius: var(--radius-sm);
+}
+
+.rounded-lg {
+    border-radius: var(--radius-md);
+}
+
+.rounded-xl {
+    border-radius: var(--radius-lg);
+}
+
+.rounded-full {
+    border-radius: var(--radius-full);
+}
+
+.rounded-l-lg {
+    border-top-left-radius: var(--radius-md);
+    border-bottom-left-radius: var(--radius-md);
+}
+
+.rounded-r-lg {
+    border-top-right-radius: var(--radius-md);
+    border-bottom-right-radius: var(--radius-md);
+}
+
+.rounded-r-none {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.rounded-l-none {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+/* ============================================
+   Utility Classes - Effects
+   ============================================ */
+.shadow-lg {
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+.shadow-primary-20 {
+    box-shadow: 0 10px 15px -3px rgba(19, 54, 157, 0.2), 0 4px 6px -2px rgba(19, 54, 157, 0.1);
+}
+
+.opacity-70 {
+    opacity: 0.7;
+}
+
+.opacity-100 {
+    opacity: 1;
+}
+
+.backdrop-blur-sm {
+    backdrop-filter: blur(4px);
+}
+
+/* ============================================
+   Utility Classes - Transitions
+   ============================================ */
+.transition-colors {
+    transition-property: color, background-color, border-color;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.transition-opacity {
+    transition-property: opacity;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.transition-all {
+    transition-property: all;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.transition-transform {
+    transition-property: transform;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================
+   Utility Classes - Other
+   ============================================ */
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.aspect-square {
+    aspect-ratio: 1 / 1;
+}
+
+.resize-none {
+    resize: none;
+}
+
+.z-40 {
+    z-index: 40;
+}
+
+.z-50 {
+    z-index: 50;
+}
+
+.top-0 {
+    top: 0;
+}
+
+.top-28 {
+    top: 7rem;
+}
+
+.bottom-0 {
+    bottom: 0;
+}
+
+.left-0 {
+    left: 0;
+}
+
+.right-0 {
+    right: 0;
+}
+
+.scroll-mt-20 {
+    scroll-margin-top: 5rem;
+}
+
+/* ============================================
+   Grid System
+   ============================================ */
+.grid-cols-1 {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+.grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.grid-cols-10 {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+
+.col-span-1 {
+    grid-column: span 1 / span 1;
+}
+
+.col-span-2 {
+    grid-column: span 2 / span 2;
+}
+
+.col-span-7 {
+    grid-column: span 7 / span 7;
+}
+
+.grid-auto-fit {
+    grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+}
+
+.grid-cols-\[repeat\(auto-fit\,minmax\(60px\,1fr\)\)\] {
+    grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+}
+
+/* ============================================
+   Background & Image Utilities
+   ============================================ */
+.bg-center {
+    background-position: center;
+}
+
+.bg-no-repeat {
+    background-repeat: no-repeat;
+}
+
+.bg-cover {
+    background-size: cover;
+}
+
+/* ============================================
+   Focus States
+   ============================================ */
+.focus\:outline-0:focus {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+}
+
+.focus\:ring-2:focus {
+    box-shadow: 0 0 0 2px rgba(19, 54, 157, 0.5);
+}
+
+.focus\:ring-4:focus {
+    box-shadow: 0 0 0 4px rgba(19, 54, 157, 0.3);
+}
+
+.focus\:ring-primary:focus {
+    box-shadow: 0 0 0 2px var(--primary-color);
+}
+
+.focus\:ring-primary-30:focus {
+    box-shadow: 0 0 0 4px rgba(19, 54, 157, 0.3);
+}
+
+.focus\:border-primary:focus {
+    border-color: var(--primary-color);
+}
+
+/* ============================================
+   Hover States
+   ============================================ */
+.hover\:bg-gray-200:hover {
+    background-color: var(--gray-200);
+}
+
+.hover\:bg-gray-700:hover {
+    background-color: var(--gray-700);
+}
+
+.hover\:bg-primary:hover {
+    background-color: var(--primary-color);
+}
+
+.hover\:bg-primary-90:hover {
+    background-color: rgba(19, 54, 157, 0.9);
+}
+
+.hover\:bg-primary-20:hover {
+    background-color: rgba(19, 54, 157, 0.2);
+}
+
+.hover\:bg-primary-30:hover {
+    background-color: rgba(19, 54, 157, 0.3);
+}
+
+.hover\:text-primary:hover {
+    color: var(--primary-color);
+}
+
+.hover\:text-white:hover {
+    color: #FFFFFF;
+}
+
+.hover\:text-text-primary:hover {
+    color: var(--text-primary);
+}
+
+.hover\:underline:hover {
+    text-decoration: underline;
+}
+
+.hover\:opacity-100:hover {
+    opacity: 1;
+}
+
+.hover\:border-gray-300:hover {
+    border-color: var(--gray-300);
+}
+
+.hover\:border-gray-600:hover {
+    border-color: var(--gray-600);
+}
+
+.hover\:text-gray-300:hover {
+    color: var(--gray-300);
+}
+
+.hover\:text-gray-700:hover {
+    color: var(--gray-700);
+}
+
+/* ============================================
+   Group Hover
+   ============================================ */
+.group:hover .group-hover\:scale-105 {
+    transform: scale(1.05);
+}
+
+/* ============================================
+   Placeholder
+   ============================================ */
+.placeholder\:text-text-secondary::placeholder {
+    color: var(--text-secondary);
+}
+
+/* ============================================
+   Special Utilities
+   ============================================ */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.snap-x {
+    scroll-snap-type: x mandatory;
+}
+
+.snap-center {
+    scroll-snap-align: center;
+}
+
+.snap-mandatory {
+    scroll-snap-type: x mandatory;
+}
+
+.w-3\/4 {
+    width: 75%;
+}
+
+.w-1 {
+    width: 0.25rem;
+}
+
+.w-8 {
+    width: 2rem;
+}
+
+.w-10 {
+    width: 2.5rem;
+}
+
+.h-1 {
+    height: 0.25rem;
+}
+
+.h-8 {
+    height: 2rem;
+}
+
+.h-10 {
+    height: 2.5rem;
+}
+
+.h-fit {
+    height: fit-content;
+}
+
+.flex-shrink-0 {
+    flex-shrink: 0;
+}
+
+/* ============================================
+   Dark Mode
+   ============================================ */
+.dark .dark\:bg-background-dark {
+    background-color: var(--background-dark);
+}
+
+.dark .dark\:bg-gray-700 {
+    background-color: var(--gray-700);
+}
+
+.dark .dark\:bg-gray-800 {
+    background-color: var(--gray-800);
+}
+
+.dark .dark\:bg-gray-800\/30 {
+    background-color: rgba(31, 41, 55, 0.3);
+}
+
+.dark .dark\:bg-gray-800\/50 {
+    background-color: rgba(31, 41, 55, 0.5);
+}
+
+.dark .dark\:bg-gray-900 {
+    background-color: var(--gray-900);
+}
+
+.dark .dark\:bg-green-900\/50 {
+    background-color: rgba(20, 83, 45, 0.5);
+}
+
+.dark .dark\:bg-green-900 {
+    background-color: #14532D;
+}
+
+.dark .dark\:bg-primary\/10 {
+    background-color: rgba(19, 54, 157, 0.1);
+}
+
+.dark .dark\:bg-primary\/20 {
+    background-color: rgba(19, 54, 157, 0.2);
+}
+
+.dark .dark\:bg-background-light\/80 {
+    background-color: rgba(255, 255, 255, 0.8);
+}
+
+.dark .dark\:bg-background-dark\/80 {
+    background-color: rgba(17, 21, 33, 0.8);
+}
+
+.dark .dark\:bg-background-light\/90 {
+    background-color: rgba(255, 255, 255, 0.9);
+}
+
+.dark .dark\:bg-background-dark\/90 {
+    background-color: rgba(17, 21, 33, 0.9);
+}
+
+.dark .dark\:text-white {
+    color: #FFFFFF;
+}
+
+.dark .dark\:text-gray-200 {
+    color: var(--gray-200);
+}
+
+.dark .dark\:text-gray-300 {
+    color: var(--gray-300);
+}
+
+.dark .dark\:text-gray-400 {
+    color: var(--gray-400);
+}
+
+.dark .dark\:text-gray-500 {
+    color: var(--gray-500);
+}
+
+.dark .dark\:text-gray-600 {
+    color: var(--gray-600);
+}
+
+.dark .dark\:text-gray-700 {
+    color: var(--gray-700);
+}
+
+.dark .dark\:border-gray-600 {
+    border-color: var(--gray-600);
+}
+
+.dark .dark\:border-gray-700 {
+    border-color: var(--gray-700);
+}
+
+.dark .dark\:border-gray-800 {
+    border-color: var(--gray-800);
+}
+
+.dark .dark\:bg-gray-600 {
+    background-color: var(--gray-600);
+}
+
+.dark .dark\:hover\:bg-gray-700:hover {
+    background-color: var(--gray-700);
+}
+
+.dark .dark\:hover\:bg-primary:hover {
+    background-color: var(--primary-color);
+}
+
+.dark .dark\:hover\:bg-primary-30:hover {
+    background-color: rgba(19, 54, 157, 0.3);
+}
+
+.dark .dark\:hover\:text-primary:hover {
+    color: var(--primary-color);
+}
+
+.dark .dark\:hover\:text-white:hover {
+    color: #FFFFFF;
+}
+
+.dark .dark\:hover\:text-text-primary:hover {
+    color: var(--text-primary);
+}
+
+.dark .dark\:hover\:text-gray-300:hover {
+    color: var(--gray-300);
+}
+
+.dark .dark\:hover\:text-gray-700:hover {
+    color: var(--gray-700);
+}
+
+.dark .dark\:hover\:border-gray-600:hover {
+    border-color: var(--gray-600);
+}
+
+.dark .dark\:placeholder\:text-gray-400::placeholder {
+    color: var(--gray-400);
+}
+
+.dark .dark\:ring-offset-background-dark {
+    --ring-offset-color: var(--background-dark);
+}
+
+/* ============================================
+   Responsive Design - Mobile First
+   ============================================ */
+
+/* Small devices (sm: 640px and up) */
+@media (min-width: 640px) {
+    .sm\:px-6 {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+
+    .sm\:py-6 {
+        padding-top: 1.5rem;
+        padding-bottom: 1.5rem;
+    }
+
+    .sm\:grid {
+        display: grid;
+    }
+
+    .sm\:grid-cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sm\:gap-6 {
+        gap: 1.5rem;
+    }
+
+    .sm\:flex-row {
+        flex-direction: row;
+    }
+
+    .sm\:justify-center {
+        justify-content: center;
+    }
+
+    .sm\:text-right {
+        text-align: right;
+    }
+
+    .sm\:text-left {
+        text-align: left;
+    }
+
+    .sm\:block {
+        display: block;
+    }
+
+    .sm\:w-full {
+        width: 100%;
+    }
+
+    .sm\:contents {
+        display: contents;
+    }
+}
+
+/* Medium devices (md: 768px and up) */
+@media (min-width: 768px) {
+    .md\:flex {
+        display: flex;
+    }
+
+    .md\:grid-cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .md\:grid-cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .md\:grid-cols-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .md\:col-span-1 {
+        grid-column: span 1 / span 1;
+    }
+
+    .md\:col-span-4 {
+        grid-column: span 4 / span 4;
+    }
+
+    .md\:gap-12 {
+        gap: 3rem;
+    }
+}
+
+/* Small devices - additional classes */
+@media (min-width: 640px) {
+    .sm\:grid-cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Large devices (lg: 1024px and up) */
+@media (min-width: 1024px) {
+    .lg\:px-10 {
+        padding-left: 2.5rem;
+        padding-right: 2.5rem;
+    }
+
+    .lg\:py-0 {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    .lg\:flex {
+        display: flex;
+    }
+
+    .lg\:hidden {
+        display: none;
+    }
+
+    .lg\:block {
+        display: block;
+    }
+
+    .lg\:grid {
+        display: grid;
+    }
+
+    .lg\:grid-cols-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .lg\:grid-cols-5 {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .lg\:grid-cols-10 {
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+    }
+
+    .lg\:col-span-1 {
+        grid-column: span 1 / span 1;
+    }
+
+    .lg\:col-span-3 {
+        grid-column: span 3 / span 3;
+    }
+
+    .lg\:col-span-7 {
+        grid-column: span 7 / span 7;
+    }
+
+    .lg\:gap-12 {
+        gap: 3rem;
+    }
+
+    .lg\:sticky {
+        position: sticky;
+    }
+
+    .lg\:top-28 {
+        top: 7rem;
+    }
+
+    .lg\:text-4xl {
+        font-size: 2.25rem;
+        line-height: 2.5rem;
+    }
+}
+
+/* ============================================
+   Component Styles
+   ============================================ */
+.layout-container {
+    display: flex;
+    height: 100%;
+    flex-grow: 1;
+    flex-direction: column;
+}
+
+.layout-content-container {
+    margin-left: auto;
+    margin-right: auto;
+    display: flex;
+    max-width: 80rem;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.form-input {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 0%;
+    resize: none;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    color: var(--text-primary);
+    background-color: var(--background-light);
+    border: 1px solid var(--gray-300);
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.form-input:focus {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px rgba(19, 54, 157, 0.5);
+    border-color: var(--primary-color);
+}
+
+/* Ring utilities for buttons - Color selection */
+/* Base ring-2 class - creates a 2px border */
+.ring-2 {
+    box-shadow: 0 0 0 2px currentColor;
+}
+
+/* ring-primary - blue border (overrides ring-2) */
+.ring-primary {
+    box-shadow: 0 0 0 2px var(--primary-color) !important;
+}
+
+/* ring-transparent - no visible border (overrides ring-2) */
+.ring-transparent {
+    box-shadow: 0 0 0 2px transparent !important;
+}
+
+/* Ring offset - creates space between button and ring */
+.ring-offset-2 {
+    outline-offset: 0.25rem;
+}
+
+/* Ring offset with background color - creates a subtle gap */
+/* Reduced offset for better appearance */
+.ring-offset-background-light {
+    box-shadow:
+        0 0 0 0.25rem var(--background-light),
+        0 0 0 calc(0.25rem + 2px) var(--primary-color) !important;
+}
+
+/* When ring-primary is also present with ring-offset */
+.ring-primary.ring-offset-background-light,
+.ring-2.ring-primary.ring-offset-background-light {
+    box-shadow:
+        0 0 0 0.25rem var(--background-light),
+        0 0 0 calc(0.25rem + 2px) var(--primary-color) !important;
+}
+
+/* All classes together - highest specificity */
+button.ring-2.ring-primary.ring-offset-2.ring-offset-background-light,
+.ring-2.ring-primary.ring-offset-2.ring-offset-background-light {
+    box-shadow:
+        0 0 0 0.25rem var(--background-light),
+        0 0 0 calc(0.25rem + 2px) var(--primary-color) !important;
+}
+
+/* Dark mode ring offset */
+.dark .dark\:ring-offset-background-dark {
+    box-shadow:
+        0 0 0 0.25rem var(--background-dark),
+        0 0 0 calc(0.25rem + 2px) var(--primary-color) !important;
+}
+
+/* Dark mode with ring-primary */
+.dark .ring-primary.dark\:ring-offset-background-dark,
+.dark .ring-2.ring-primary.dark\:ring-offset-background-dark {
+    box-shadow:
+        0 0 0 0.25rem var(--background-dark),
+        0 0 0 calc(0.25rem + 2px) var(--primary-color) !important;
+}
+
+/* Dark mode with all classes */
+.dark button.ring-2.ring-primary.ring-offset-2.dark\:ring-offset-background-dark,
+.dark .ring-2.ring-primary.ring-offset-2.dark\:ring-offset-background-dark {
+    box-shadow:
+        0 0 0 0.25rem var(--background-dark),
+        0 0 0 calc(0.25rem + 2px) var(--primary-color) !important;
+}
+
+/* Hover state for ring with opacity */
+.hover\:ring-primary\/50:hover {
+    box-shadow: 0 0 0 2px rgba(19, 54, 157, 0.5) !important;
+}
+
+/* When ring-2 and hover are both present */
+.ring-2.hover\:ring-primary\/50:hover {
+    box-shadow: 0 0 0 2px rgba(19, 54, 157, 0.5) !important;
+}
+
+/* When ring-transparent and hover are both present */
+.ring-2.ring-transparent.hover\:ring-primary\/50:hover {
+    box-shadow: 0 0 0 2px rgba(19, 54, 157, 0.5) !important;
+}
+
+/* Background opacity utilities */
+.bg-primary\/5 {
+    background-color: rgba(19, 54, 157, 0.05);
+}
+
+.bg-primary\/10 {
+    background-color: rgba(19, 54, 157, 0.1);
+}
+
+.bg-primary\/20 {
+    background-color: rgba(19, 54, 157, 0.2);
+}
+
+.bg-secondary-bg\/50 {
+    background-color: rgba(240, 244, 255, 0.5);
+}
+
+/* Text opacity utilities */
+.text-primary\/50 {
+    color: rgba(19, 54, 157, 0.5);
+}
+
+/* Border opacity utilities */
+.border-primary\/20 {
+    border-color: rgba(19, 54, 157, 0.2);
+}
+
+/* Shadow opacity utilities */
+.shadow-primary\/20 {
+    box-shadow: 0 10px 15px -3px rgba(19, 54, 157, 0.2), 0 4px 6px -2px rgba(19, 54, 157, 0.1);
+}
+
+/* Focus ring opacity */
+.focus\:ring-4:focus {
+    box-shadow: 0 0 0 4px currentColor;
+}
+
+.focus\:ring-primary\/30:focus {
+    box-shadow: 0 0 0 4px rgba(19, 54, 157, 0.3);
+}
+
+.focus\:ring-primary\/50:focus {
+    box-shadow: 0 0 0 2px rgba(19, 54, 157, 0.5);
+}
+
+/* Hover background utilities */
+.hover\:bg-primary:hover {
+    background-color: var(--primary-color);
+}
+
+.hover\:bg-primary\/90:hover {
+    background-color: rgba(19, 54, 157, 0.9);
+}
+
+.hover\:bg-primary\/20:hover {
+    background-color: rgba(19, 54, 157, 0.2);
+}
+
+/* Special height utility */
+.h-10 {
+    height: 2.5rem;
+}
+
+/* Important utility */
+.\!h-10 {
+    height: 2.5rem !important;
+}
+
+.\!text-xl {
+    font-size: 1.25rem !important;
+    line-height: 1.75rem !important;
+}
+
+/* Font Display */
+.font-display {
+    font-family: var(--font-display);
+}
+
+/* Group utility (for group hover) */
+.group {
+    display: block;
+    /* Used for group-hover functionality */
+}
+
+/* Background opacity utilities */
+.bg-background-light\/80 {
+    background-color: rgba(255, 255, 255, 0.8);
+}
+
+.bg-background-dark\/80 {
+    background-color: rgba(17, 21, 33, 0.8);
+}
+
+/* Tracking utilities */
+.tracking-\[-0\.015em\] {
+    letter-spacing: -0.015em;
+}
+
+.tracking-\[0\.015em\] {
+    letter-spacing: 0.015em;
+}
+
+/* Focus ring with opacity */
+.focus\:ring-primary\/50:focus {
+    box-shadow: 0 0 0 2px rgba(19, 54, 157, 0.5);
+}
+
+/* Negative margin */
+.-mb-px {
+    margin-bottom: -1px;
+}
+
+/* Horizontal spacing */
+.space-x-8>*+* {
+    margin-right: 2rem;
+}
+
+/* Max width */
+.max-w-480px {
+    max-width: 480px;
+}

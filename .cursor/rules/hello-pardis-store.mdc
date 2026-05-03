@@ -1,0 +1,29 @@
+---
+description: Context for this Hello Elementor theme (WooCommerce, Persian, custom homepage)
+alwaysApply: true
+---
+
+# این پروژه چیست؟
+
+- قالب **Hello Elementor 3.4.5** روی **WordPress** + **Laragon**؛ فروشگاه **WooCommerce** با سفارشی‌سازی **عمیق** (نه تم خام).
+- زبان رابط/کاربر اغلب **فارسی**؛ **RTL**، قیمت با **نماد تومان/ریال (SVG)** و فیلترهای `woocommerce_*` اختصاصی در `functions.php` مهم‌اند.
+- `functions.php` **خیلی بزرگ** است؛ برای هر تسک **فقط همان بخش لازم** را تغییر بده؛ رفکتور گسترده یا «تمیزکاری» بدون درخواست ممنوع.
+
+## صفحه اصلی
+
+- `front-page.php` محتوای **`<main>`** را از **`test/asli.html`** می‌خواند و مسیر assetها را به `test/` اصلاح می‌کند.
+- کاروسل‌های محصول با **داده واقعی ووکامرس** جایگزین می‌شوند؛ پیکربندی از فیلتر **`hello_elementor_front_page_carousel_configs`** و فیلترهای **موجودی/قیمت** می‌آید. لینک «مشاهده همه» به دامنه فروش (مثلاً pardisstore) وصل است — بدون هماهنگی عوض نکن.
+
+## ووکامرس
+
+- تمپلیت‌های اختصاصی در **`woocommerce/`** (تک‌محصول، آرشیو، مرتبط با قیمت + AJAX، سایدبار موبایل/دسکتاپ و غیره)؛ استایل/اسکریپت اصلی در **`assets/css|js/woocommerce-*`**.
+- تغییرات UI تک‌محصول اخیر در **`@CHANGELOG.md`** ثبت شده؛ قبل از اصلاح استایل/JS، آن را در نظر بگیر.
+- ادمین: **`includes/admin-category-filters.php`**, **`admin-category-display-attributes.php`**, **`admin-color-fields.php`**.
+
+## چیزهایی که اشتباه رایجند
+
+- حذف یا بازنویسی کامل `test/asli.html` بدون جایگزین معادل = خراب شدن **صفحه اصلی**.
+- نادیده گرفتن **Elementor** جایی که layout از قالب/Hello می‌آید.
+- اضافه کردن **markdown/README** فقط وقتی کاربر بخواهد (طبق قوانین پروژه).
+
+اگر جایی ابهام است، **قبل از تغییر بزرگ** از کاربر تأیید بگیر.

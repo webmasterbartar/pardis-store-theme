@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>Pardis Store - Shopping Cart</title>
+  <link rel="stylesheet" href="./sabad.css" />
+</head>
+<body class="cart-page">
+  <div class="cart-page-content">
+    <h1 class="page-title">Pardis Store</h1>
+    <p class="page-description">The main store content goes here. Click the cart icon to open the drawer.</p>
+  </div>
+
+  <div class="cart-backdrop"></div>
+
+  <aside class="cart-drawer" aria-label="سبد خرید">
+    <header class="cart-drawer-header">
+      <div class="cart-drawer-title-wrap">
+        <span class="material-symbols-outlined cart-icon-filled" aria-hidden="true">shopping_cart</span>
+        <h2 class="cart-drawer-title">سبد خرید شما</h2>
+        <span class="cart-items-count">۳</span>
+      </div>
+      <button class="cart-close-button" type="button" aria-label="بستن سبد خرید">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <div class="cart-drawer-body">
+      <article class="cart-item">
+        <div class="cart-item-image-wrap">
+          <img alt="iPhone 15 Pro" class="cart-item-image" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBQRFN-g1KJEkaA45P-bOF520puLlDiMzfXgTE-0fqRpTQyk552uVK5Lxf7xzOrJOa0yRhwZVnZiNXEQyXmC930-caPNiA4gMoDjbzSRwFb6QCDfVpfygNYv1w5VGG12-H_LBYrd17x7Bmw3a4LdBrO1GKAUmumEouSdtzzHp4ljqPbFAZjZxgKmaq5a8P-4PchLYfhCCdxzG5-zCG5aA4tUqoX_yDmYiBIFJs6P5nJpDheEtTnTa78aD1Hs9JyKahTMeDDObeUojG3" />
+        </div>
+        <div class="cart-item-details">
+          <div class="cart-item-head">
+            <div>
+              <h3 class="cart-item-title">Apple iPhone 15 Pro - 256GB</h3>
+              <p class="cart-item-meta">رنگ: تیتانیوم طبیعی</p>
+            </div>
+            <button class="cart-item-delete" type="button" aria-label="حذف محصول">
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+            </button>
+          </div>
+          <div class="cart-item-foot">
+            <div class="cart-item-price">۶۵,۰۰۰,۰۰۰ تومان</div>
+            <div class="cart-qty-control">
+              <button class="qty-button" type="button" aria-label="افزایش تعداد">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+              </button>
+              <span class="qty-value">۱</span>
+              <button class="qty-button" type="button" aria-label="کاهش تعداد">
+                <span class="material-symbols-outlined" aria-hidden="true">remove</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="cart-item">
+        <div class="cart-item-image-wrap">
+          <img alt="Sony WH-1000XM5" class="cart-item-image" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCFmxasE25l2fqvQvzNBsL9DAMGoXJZRlHtT48cSS-EjNg4jrigILRha2y_8xN-AQxvCTOg7K_nfMDtJjPIJiXE-E1Zrjp_Ua35STZ6xEY6TzYkosR0yiz2oVsO5hrJwMUczEu-vDi-K1cq5gAWnbwHUek1Qd24vgVVInYrb_8pXa10MQa3uLMtCOTB_iRdv1F4C11GgbtzwsXVTLPvc4lEauDlYBtSFX3d_YuKlgJOd2DPV63ibO8XYE-poCF1dACg2fyIgVFyFIsI" />
+        </div>
+        <div class="cart-item-details">
+          <div class="cart-item-head">
+            <div>
+              <h3 class="cart-item-title">Sony WH-1000XM5</h3>
+              <p class="cart-item-meta">رنگ: مشکی</p>
+            </div>
+            <button class="cart-item-delete" type="button" aria-label="حذف محصول">
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+            </button>
+          </div>
+          <div class="cart-item-foot">
+            <div class="cart-item-price">۱۵,۵۰۰,۰۰۰ تومان</div>
+            <div class="cart-qty-control">
+              <button class="qty-button" type="button" aria-label="افزایش تعداد">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+              </button>
+              <span class="qty-value">۱</span>
+              <button class="qty-button" type="button" aria-label="کاهش تعداد">
+                <span class="material-symbols-outlined" aria-hidden="true">remove</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="cart-item">
+        <div class="cart-item-image-wrap">
+          <img alt="Apple Watch Ultra" class="cart-item-image" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCa8QzAttzPIAEWDQYWNCEBarKz1n-XRqunghHlq9gFMBJIBzYPEQGApP0lrpeYiRGKP4wRTzS1HTllTCLi90HAv2P3Xqo2Bw392hJEyMY3R8GifJf4dDZEiud1JsSQa7QjUFczzVCOQu62OI8F-4r8KNUok2KFO2tWFTM8qVufKGVsc80DWotpXB0AaJKn_9wbGS3UdIteo_2-BO5fFOTZmF4DazWMmUbiJJXB-kRJ6EAAwQM1H3EKh2NvxsA49NwUfOCPK2dBcM-j" />
+        </div>
+        <div class="cart-item-details">
+          <div class="cart-item-head">
+            <div>
+              <h3 class="cart-item-title">Apple Watch Ultra 2</h3>
+              <p class="cart-item-meta">بند: آلپاین لوپ نارنجی</p>
+            </div>
+            <button class="cart-item-delete" type="button" aria-label="حذف محصول">
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+            </button>
+          </div>
+          <div class="cart-item-foot">
+            <div class="cart-item-price">۴۲,۰۰۰,۰۰۰ تومان</div>
+            <div class="cart-qty-control">
+              <button class="qty-button" type="button" aria-label="افزایش تعداد">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+              </button>
+              <span class="qty-value">۱</span>
+              <button class="qty-button" type="button" aria-label="کاهش تعداد">
+                <span class="material-symbols-outlined" aria-hidden="true">remove</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <footer class="cart-drawer-footer">
+      <div class="cart-summary">
+        <div class="summary-row">
+          <span>جمع کل</span>
+          <span class="summary-value">۱۲۲,۵۰۰,۰۰۰ تومان</span>
+        </div>
+        <div class="summary-row">
+          <span>هزینه ارسال</span>
+          <span class="summary-shipping-free">رایگان</span>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="summary-row summary-row-total">
+          <span>مبلغ قابل پرداخت</span>
+          <span class="summary-total-value">۱۲۲,۵۰۰,۰۰۰ تومان</span>
+        </div>
+      </div>
+
+      <button class="checkout-button" type="button">
+        تکمیل خرید
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+      </button>
+
+      <p class="secure-payment-note">
+        <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+        پرداخت امن و مطمئن
+      </p>
+    </footer>
+  </aside>
+</body>
+</html>

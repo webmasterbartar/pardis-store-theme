@@ -24,7 +24,11 @@ define( 'HELLO_THEME_IMAGES_PATH', HELLO_THEME_ASSETS_PATH . 'images/' );
 define( 'HELLO_THEME_IMAGES_URL', HELLO_THEME_ASSETS_URL . 'images/' );
 
 require_once HELLO_THEME_PATH . '/includes/mobile-nav-panel.php';
-require_once HELLO_THEME_PATH . '/includes/footer-bestsellers.php';
+// موقتاً غیرفعال: ماژول فوتر جدید (برای جلوگیری از خطای include روی هاست)
+// $footer_bestsellers_file = HELLO_THEME_PATH . '/includes/footer-bestsellers.php';
+// if ( file_exists( $footer_bestsellers_file ) ) {
+// 	require_once $footer_bestsellers_file;
+// }
 
 if ( ! isset( $content_width ) ) {
 	$content_width = 800; // Pixels.
@@ -3123,6 +3127,18 @@ function custom_mega_menu_shortcode() {
             font-family: "YekanBakhFaNum", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             direction: rtl;
         }
+        /* Hover bridge: prevents flicker when moving from button to panel */
+        .mega-menu-container::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            right: 0;
+            width: 280px;
+            height: 18px;
+            pointer-events: auto;
+            z-index: 1002;
+            background: transparent;
+        }
         
         .mega-menu-button {
             color: #000;
@@ -3145,7 +3161,7 @@ function custom_mega_menu_shortcode() {
             box-shadow: 0 2px 15px rgba(0,0,0,0.1);
             z-index: 1000;
             width: 250px;
-            margin-top: 10px;
+            margin-top: 0;
             border-radius: 8px;
             font-family: "YekanBakhFaNum", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
@@ -3182,7 +3198,7 @@ function custom_mega_menu_shortcode() {
         /* Dedicated fourth column container (independent of third) */
         .menu-column.column-4 {
             position: absolute;
-            top: 0;
+            top: 0 !important;
             right: 748px; /* 3 * 250px */
             display: none;
             background: transparent;
@@ -3975,6 +3991,10 @@ font-weight:400;
 		padding:0;
 		padding-top:12px !important;
 	}
+	/* ستون اول دسکتاپ: حذف فاصلهٔ بالایی لیست */
+	.menu-column:first-child > ul.mega-menu-list{
+		padding-top:0 !important;
+	}
 	
 
 .menu-icon:hover {
@@ -4022,7 +4042,7 @@ font-weight:400;
                 if (!$container.is(':hover') && !$menu.is(':hover')) {
                     $menu.removeClass('active');
                 }
-            }, 100);
+            }, 220);
         });
 
         $('.mega-menu').on('mouseenter.megaDesk', function() {
@@ -4038,7 +4058,7 @@ font-weight:400;
                 if (!$('.mega-menu-container').is(':hover') && !$('.mega-menu').is(':hover')) {
                     $('.mega-menu').removeClass('active');
                 }
-            }, 100);
+            }, 220);
         });
 
         // موبایل: کلیک روی دکمه (همان breakpoint 768px)
@@ -4083,7 +4103,9 @@ font-weight:400;
                 if (depth >= 2) {
                     $submenu.hide();
                     $slot.html($submenu.html());
-                    $col4.show();
+                    /* Keep the 4th column always aligned to top edge of mega panel */
+                    $col4.css({ 'top': '0px' }).show();
+                    $slot.scrollTop(0);
                 } else {
                     $submenu.css({ 'display': 'block', 'top': topOffset + 'px' });
                     $col4.hide();
@@ -5222,4 +5244,16 @@ function hello_elementor_ajax_header_cart_update() {
 }
 add_action( 'wp_ajax_hello_header_cart_update', 'hello_elementor_ajax_header_cart_update' );
 add_action( 'wp_ajax_nopriv_hello_header_cart_update', 'hello_elementor_ajax_header_cart_update' );
+
+
+
+
+
+
+function remove_external_vazirmatn() {
+    wp_dequeue_style('iranYekan');
+    wp_deregister_style('iranYekan');
+}
+add_action('wp_enqueue_scripts', 'remove_external_vazirmatn', 100);
+
 

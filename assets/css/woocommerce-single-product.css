@@ -112,8 +112,14 @@
    ============================================ */
 .woocommerce-page.single-product .site-main {
 	max-width: 100%;
-	padding: 0;
+	padding: 0.75rem 0 0;
 	margin: 0;
+}
+
+@media (min-width: 1024px) {
+	.woocommerce-page.single-product .site-main {
+		padding-top: 1.25rem;
+	}
 }
 
 .woocommerce-product-page-wrapper {
@@ -153,7 +159,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem;
-	margin-top: 0.75rem;
+	margin-top: 0;
 	margin-bottom: 0;
 	padding: 0;
 	font-size: 0.875rem;
@@ -163,7 +169,7 @@
 
 @media (min-width: 1024px) {
 	.woocommerce-breadcrumb {
-		margin-top: 1rem;
+		margin-top: 0;
 	}
 }
 

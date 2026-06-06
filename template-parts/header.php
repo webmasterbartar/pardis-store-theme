@@ -110,7 +110,7 @@ if ( function_exists( 'hello_elementor_render_ps_mobile_nav' ) ) {
 			</div>
 		</div>
 
-		<a class="checkout-button" href="<?php echo esc_url( function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : home_url( '/' ) ); ?>">
+		<a class="checkout-button" href="<?php echo esc_url( function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'cart' ) : ( function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/cart/' ) ) ); ?>">
 			تکمیل خرید
 			<span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
 		</a>

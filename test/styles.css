@@ -1546,22 +1546,19 @@ section[data-carousel="featured"] .product-specs {
 }
 
 .blog-card {
-    cursor: pointer;
-    background: #fff;
-    border-radius: 1rem;
-    overflow: hidden;
-    box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05);
-    transition: box-shadow 0.3s;
-    flex-shrink: 0;
-    width: calc((100% - 1rem) / 2);
+	background: #fff;
+	border-radius: 1rem;
+	overflow: hidden;
+	border: 1px solid #e2e8f0;
+	flex-shrink: 0;
+	width: calc((100% - 1rem) / 2);
 }
-.blog-card:hover { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
 @media (min-width: 1024px) {
-    .blog-scroll { margin: 0; }
-    .blog-card {
-        width: calc((100% - 3rem) / 4); /* 4 کارت در دسکتاپ */
-        max-width: none;
-    }
+	.blog-scroll { margin: 0; }
+	.blog-card {
+		width: calc((100% - 3rem) / 4); /* 4 کارت در دسکتاپ */
+		max-width: none;
+	}
 }
 
 @media (max-width: 767px) {
@@ -1576,18 +1573,23 @@ section[data-carousel="featured"] .product-specs {
 }
 
 .blog-card-image {
-    position: relative;
-    overflow: hidden;
-    aspect-ratio: 4 / 3;
+	position: relative;
+	overflow: hidden;
+	aspect-ratio: 4 / 3;
 }
+
+.blog-card-image-link {
+	display: block;
+	width: 100%;
+	height: 100%;
+	text-decoration: none;
+}
+
 .blog-card-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.5s;
-}
-.blog-card:hover .blog-card-image img {
-    transform: scale(1.05);
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
 }
 
 .blog-card-tag {
@@ -1609,27 +1611,30 @@ section[data-carousel="featured"] .product-specs {
 .blog-card-body { padding: 1.25rem; }
 
 .blog-card-title {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: #111827;
-    margin-bottom: 0.75rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+	font-size: 1.05rem;
+	font-weight: 700;
+	color: #111827;
+	margin: 0 0 0.75rem;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
 }
-.blog-card:hover .blog-card-title { color: #2563eb; }
+
+.blog-card-title-link {
+	color: inherit;
+	text-decoration: none;
+}
 
 .blog-card-link {
-    display: inline-flex;
-    align-items: center;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: #13369D;
-    text-decoration: none;
+	display: inline-flex;
+	align-items: center;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: #13369D;
+	text-decoration: none;
 }
-.blog-card-link:hover { color: #E8325F; }
 .blog-card-link .material-symbols-outlined { margin-left: 0.25rem; font-size: 14px; }
 
 /* ========== یوتیلیتی ========== */

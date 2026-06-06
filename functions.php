@@ -24,11 +24,10 @@ define( 'HELLO_THEME_IMAGES_PATH', HELLO_THEME_ASSETS_PATH . 'images/' );
 define( 'HELLO_THEME_IMAGES_URL', HELLO_THEME_ASSETS_URL . 'images/' );
 
 require_once HELLO_THEME_PATH . '/includes/mobile-nav-panel.php';
-// موقتاً غیرفعال: ماژول فوتر جدید (برای جلوگیری از خطای include روی هاست)
-// $footer_bestsellers_file = HELLO_THEME_PATH . '/includes/footer-bestsellers.php';
-// if ( file_exists( $footer_bestsellers_file ) ) {
-// 	require_once $footer_bestsellers_file;
-// }
+$footer_bestsellers_file = HELLO_THEME_PATH . '/includes/footer-bestsellers.php';
+if ( is_readable( $footer_bestsellers_file ) ) {
+	require_once $footer_bestsellers_file;
+}
 
 if ( ! isset( $content_width ) ) {
 	$content_width = 800; // Pixels.
@@ -207,6 +206,23 @@ if ( ! function_exists( 'hello_elementor_scripts_styles' ) ) {
 			true
 		);
 
+		if ( apply_filters( 'hello_elementor_force_ps_footer', true ) ) {
+			wp_enqueue_style(
+				'hello-elementor-ps-footer',
+				esc_url( get_theme_file_uri( 'footer ui/footer.css' ) ),
+				[ 'hello-elementor-custom-header' ],
+				HELLO_ELEMENTOR_VERSION
+			);
+
+			wp_enqueue_script(
+				'hello-elementor-ps-footer',
+				HELLO_THEME_SCRIPTS_URL . 'ps-footer.js',
+				[],
+				HELLO_ELEMENTOR_VERSION,
+				true
+			);
+		}
+
 		wp_localize_script(
 			'hello-elementor-cart-drawer',
 			'helloHeaderCart',
@@ -243,6 +259,1245 @@ function hello_elementor_front_page_assets() {
 	);
 }
 add_action( 'wp_enqueue_scripts', 'hello_elementor_front_page_assets', 15 );
+
+/**
+ * Assets for custom Pardis cart page UI (WooCommerce cart + page template + sabad.php preview).
+ */
+function hello_elementor_should_load_pardis_cart_assets() {
+	if ( function_exists( 'is_cart' ) && is_cart() ) {
+		return true;
+	}
+	if ( is_page_template( 'template-pardis-cart.php' ) ) {
+		return true;
+	}
+	if ( ! empty( $_SERVER['SCRIPT_NAME'] ) ) {
+		$script = wp_normalize_path( wp_unslash( $_SERVER['SCRIPT_NAME'] ) );
+		if ( false !== strpos( $script, '/sabadkharid/sabad.php' ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function hello_elementor_pardis_cart_page_assets() {
+	if ( ! hello_elementor_should_load_pardis_cart_assets() ) {
+		return;
+	}
+
+	wp_enqueue_style(
+		'hello-pardis-cart-page',
+		get_theme_file_uri( 'sabadkharid/sabad.css' ),
+		array( 'hello-elementor-custom-header', 'hello-elementor-ps-footer' ),
+		HELLO_ELEMENTOR_VERSION
+	);
+
+	wp_enqueue_script(
+		'hello-pardis-cart-page',
+		get_theme_file_uri( 'sabadkharid/sabad.js' ),
+		array(),
+		HELLO_ELEMENTOR_VERSION,
+		true
+	);
+}
+add_action( 'wp_enqueue_scripts', 'hello_elementor_pardis_cart_page_assets', 30 );
+
+/**
+ * @param string[] $classes Body classes.
+ * @return string[]
+ */
+function hello_elementor_pardis_cart_body_class( $classes ) {
+	if ( hello_elementor_should_load_pardis_cart_assets() ) {
+		$classes[] = 'cart-page';
+	}
+	return $classes;
+}
+add_filter( 'body_class', 'hello_elementor_pardis_cart_body_class' );
+
+/**
+ * Force custom Pardis cart page template on WooCommerce cart URL.
+ * Without this, index.php + Elementor or the Cart block override our cart/cart.php.
+ *
+ * @param string $template Current template path.
+ * @return string
+ */
+function hello_elementor_force_pardis_cart_template( $template ) {
+	if ( ! function_exists( 'is_cart' ) || ! is_cart() ) {
+		return $template;
+	}
+
+	$pardis_cart = get_theme_file_path( 'page-templates/template-pardis-cart.php' );
+	if ( file_exists( $pardis_cart ) ) {
+		return $pardis_cart;
+	}
+
+	return $template;
+}
+add_filter( 'template_include', 'hello_elementor_force_pardis_cart_template', PHP_INT_MAX - 5 );
+
+/**
+ * Prevent Elementor theme builder from replacing the cart page layout.
+ *
+ * @param bool   $need_override Whether Elementor handles this location.
+ * @param string $location      Theme location.
+ * @return bool
+ */
+function hello_elementor_skip_elementor_on_cart( $need_override, $location ) {
+	if ( function_exists( 'is_cart' ) && is_cart() && 'single' === $location ) {
+		return false;
+	}
+	return $need_override;
+}
+add_filter( 'elementor/theme/need_override_location', 'hello_elementor_skip_elementor_on_cart', 10, 2 );
+
+/**
+ * Localize cart AJAX for the full cart page script.
+ */
+function hello_elementor_pardis_cart_page_localize_script() {
+	if ( ! hello_elementor_should_load_pardis_cart_assets() ) {
+		return;
+	}
+
+	wp_localize_script(
+		'hello-pardis-cart-page',
+		'helloHeaderCart',
+		array(
+			'ajax_url'        => admin_url( 'admin-ajax.php' ),
+			'nonce'           => wp_create_nonce( 'hello_header_cart_nonce' ),
+			'currency_label'  => hello_elementor_get_cart_currency_label(),
+		)
+	);
+}
+add_action( 'wp_enqueue_scripts', 'hello_elementor_pardis_cart_page_localize_script', 31 );
+
+/**
+ * Assets for custom Pardis checkout page UI.
+ */
+function hello_elementor_should_load_pardis_checkout_assets() {
+	if ( function_exists( 'is_checkout' ) && is_checkout() && ! is_wc_endpoint_url() ) {
+		return true;
+	}
+	if ( is_page_template( 'template-pardis-checkout.php' ) ) {
+		return true;
+	}
+	if ( ! empty( $_SERVER['SCRIPT_NAME'] ) ) {
+		$script = wp_normalize_path( wp_unslash( $_SERVER['SCRIPT_NAME'] ) );
+		if ( false !== strpos( $script, '/tasviye/tasviye.php' ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function hello_elementor_pardis_checkout_page_assets() {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() ) {
+		return;
+	}
+
+	$style_deps = array( 'hello-elementor-custom-header', 'hello-elementor-ps-footer' );
+	if ( wp_style_is( 'woocommerce-general', 'registered' ) ) {
+		$style_deps[] = 'woocommerce-general';
+	}
+
+	wp_enqueue_style(
+		'hello-pardis-checkout-page',
+		get_theme_file_uri( 'tasviye/tasviye.css' ),
+		$style_deps,
+		HELLO_ELEMENTOR_VERSION
+	);
+
+	if ( function_exists( 'WC' ) ) {
+		wp_enqueue_script( 'wc-checkout' );
+		if ( wp_script_is( 'wc-country-select', 'registered' ) ) {
+			wp_enqueue_script( 'wc-country-select' );
+		}
+		if ( wp_script_is( 'selectWoo', 'registered' ) ) {
+			wp_enqueue_script( 'selectWoo' );
+		}
+	}
+}
+add_action( 'wp_enqueue_scripts', 'hello_elementor_pardis_checkout_page_assets', 30 );
+
+/**
+ * Checkout hooks: پرداخت فقط یک‌بار (سایدبار)، order_review مخفی فقط برای AJAX.
+ */
+function hello_elementor_tasviye_checkout_configure_hooks() {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() ) {
+		return;
+	}
+
+	remove_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20 );
+	remove_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_coupon_form', 10 );
+}
+add_action( 'wp', 'hello_elementor_tasviye_checkout_configure_hooks' );
+
+/**
+ * انتخاب خودکار اولین روش ارسال اگر کاربر چیزی انتخاب نکرده (جلوگیری از خطای ثبت سفارش).
+ */
+function hello_elementor_tasviye_set_default_shipping_methods() {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() || ! function_exists( 'WC' ) || ! WC()->cart || ! WC()->cart->needs_shipping() ) {
+		return;
+	}
+
+	if ( ! WC()->session ) {
+		return;
+	}
+
+	$packages = WC()->shipping()->get_packages();
+	if ( empty( $packages ) ) {
+		return;
+	}
+
+	$chosen = WC()->session->get( 'chosen_shipping_methods', array() );
+	$updated = false;
+
+	foreach ( $packages as $index => $package ) {
+		$rates = isset( $package['rates'] ) ? $package['rates'] : array();
+		if ( empty( $rates ) ) {
+			continue;
+		}
+
+		if ( empty( $chosen[ $index ] ) || ! isset( $rates[ $chosen[ $index ] ] ) ) {
+			$rate_ids            = array_keys( $rates );
+			$chosen[ $index ]    = (string) reset( $rate_ids );
+			$updated             = true;
+		}
+	}
+
+	if ( $updated ) {
+		WC()->session->set( 'chosen_shipping_methods', $chosen );
+	}
+}
+add_action( 'woocommerce_before_checkout_form', 'hello_elementor_tasviye_set_default_shipping_methods', 5 );
+add_action( 'woocommerce_checkout_update_order_review', 'hello_elementor_tasviye_set_default_shipping_methods', 5 );
+
+/**
+ * اعتبارسنجی روش ارسال قبل از ثبت سفارش.
+ *
+ * @param array<string,mixed> $data Posted data.
+ * @param WP_Error            $errors Errors.
+ */
+function hello_elementor_tasviye_validate_checkout_shipping( $data, $errors ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() || ! function_exists( 'WC' ) || ! WC()->cart || ! WC()->cart->needs_shipping() ) {
+		return;
+	}
+
+	hello_elementor_tasviye_set_default_shipping_methods();
+
+	$packages = WC()->shipping()->get_packages();
+	$chosen   = WC()->session ? WC()->session->get( 'chosen_shipping_methods', array() ) : array();
+
+	foreach ( $packages as $index => $package ) {
+		$rates = isset( $package['rates'] ) ? $package['rates'] : array();
+		if ( empty( $rates ) ) {
+			continue;
+		}
+
+		$selected = isset( $chosen[ $index ] ) ? $chosen[ $index ] : '';
+		if ( '' === $selected || ! isset( $rates[ $selected ] ) ) {
+			$errors->add(
+				'shipping',
+				__( 'لطفاً یک روش ارسال انتخاب کنید.', 'hello-elementor' )
+			);
+			break;
+		}
+	}
+}
+add_action( 'woocommerce_after_checkout_validation', 'hello_elementor_tasviye_validate_checkout_shipping', 10, 2 );
+
+/**
+ * حذف فیلد «توضیحات سفارش» از چک‌اوت پردیس.
+ *
+ * @param bool $enabled Whether order notes are enabled.
+ * @return bool
+ */
+function hello_elementor_tasviye_disable_order_notes( $enabled ) {
+	if ( hello_elementor_should_load_pardis_checkout_assets() ) {
+		return false;
+	}
+	return $enabled;
+}
+add_filter( 'woocommerce_enable_order_notes_field', 'hello_elementor_tasviye_disable_order_notes' );
+
+/** کد کشور ثابت فروشگاه (ایران). */
+const HELLO_ELEMENTOR_TASVIYE_COUNTRY = 'IR';
+
+/**
+ * کشور پیش‌فرض چک‌اوت: ایران.
+ *
+ * @param string $country Country code.
+ * @return string
+ */
+function hello_elementor_tasviye_default_checkout_country( $country = '' ) {
+	if ( hello_elementor_should_load_pardis_checkout_assets() ) {
+		return HELLO_ELEMENTOR_TASVIYE_COUNTRY;
+	}
+	return $country;
+}
+add_filter( 'default_checkout_billing_country', 'hello_elementor_tasviye_default_checkout_country' );
+add_filter( 'default_checkout_shipping_country', 'hello_elementor_tasviye_default_checkout_country' );
+
+/**
+ * مقدار کشور در فرم (برای استان و اعتبارسنجی WC).
+ *
+ * @param mixed  $value Field value.
+ * @param string $input Field key.
+ * @return mixed
+ */
+function hello_elementor_tasviye_checkout_country_value( $value, $input ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() ) {
+		return $value;
+	}
+	if ( 'billing_country' === $input || 'shipping_country' === $input ) {
+		return HELLO_ELEMENTOR_TASVIYE_COUNTRY;
+	}
+	return $value;
+}
+add_filter( 'woocommerce_checkout_get_value', 'hello_elementor_tasviye_checkout_country_value', 10, 2 );
+
+/**
+ * حذف فیلد انتخاب کشور از چک‌اوت (ایران ثابت است).
+ *
+ * @param array<string,array<string,mixed>> $fields Checkout fields.
+ * @return array<string,array<string,mixed>>
+ */
+function hello_elementor_tasviye_hide_country_fields( $fields ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() ) {
+		return $fields;
+	}
+
+	unset( $fields['billing']['billing_country'] );
+
+	if ( isset( $fields['shipping']['shipping_country'] ) ) {
+		unset( $fields['shipping']['shipping_country'] );
+	}
+
+	return $fields;
+}
+add_filter( 'woocommerce_checkout_fields', 'hello_elementor_tasviye_hide_country_fields', 20 );
+
+/**
+ * @param array<string,mixed> $field  Field definition.
+ * @param string              $layout first|last|wide.
+ * @return array<int,string>
+ */
+function hello_elementor_tasviye_checkout_field_row_class( $field, $layout ) {
+	$classes = isset( $field['class'] ) ? $field['class'] : array();
+
+	if ( is_string( $classes ) ) {
+		$classes = preg_split( '/\s+/', trim( $classes ) );
+	}
+
+	$classes = array_filter( (array) $classes );
+	$classes = array_diff( $classes, array( 'form-row-wide', 'form-row-first', 'form-row-last' ) );
+
+	if ( 'wide' === $layout ) {
+		$classes[] = 'form-row-wide';
+	} elseif ( 'first' === $layout ) {
+		$classes[] = 'form-row-first';
+	} elseif ( 'last' === $layout ) {
+		$classes[] = 'form-row-last';
+	}
+
+	return array_values( array_unique( $classes ) );
+}
+
+/**
+ * چیدمان دو ستونه فیلدهای چک‌اوت در دسکتاپ.
+ *
+ * @param array<string,array<string,mixed>> $fields Checkout fields.
+ * @return array<string,array<string,mixed>>
+ */
+function hello_elementor_tasviye_pair_checkout_fields( $fields ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() ) {
+		return $fields;
+	}
+
+	$wide_keys = array(
+		'billing_address_1',
+		'billing_national_id',
+		'shipping_address_1',
+	);
+
+	$pair_map = array(
+		'billing'  => array(
+			'billing_first_name' => 'first',
+			'billing_last_name'  => 'last',
+			'billing_state'      => 'first',
+			'billing_city'       => 'last',
+			'billing_postcode'   => 'first',
+			'billing_phone'      => 'last',
+		),
+		'shipping' => array(
+			'shipping_first_name' => 'first',
+			'shipping_last_name'  => 'last',
+			'shipping_state'      => 'first',
+			'shipping_city'       => 'last',
+			'shipping_postcode'   => 'first',
+		),
+	);
+
+	foreach ( array( 'billing', 'shipping' ) as $section ) {
+		if ( empty( $fields[ $section ] ) || ! is_array( $fields[ $section ] ) ) {
+			continue;
+		}
+
+		foreach ( $fields[ $section ] as $key => $field ) {
+			if ( in_array( $key, $wide_keys, true ) ) {
+				$fields[ $section ][ $key ]['class'] = hello_elementor_tasviye_checkout_field_row_class( $field, 'wide' );
+			} elseif ( isset( $pair_map[ $section ][ $key ] ) ) {
+				$fields[ $section ][ $key ]['class'] = hello_elementor_tasviye_checkout_field_row_class(
+					$field,
+					$pair_map[ $section ][ $key ]
+				);
+			}
+		}
+	}
+
+	return $fields;
+}
+add_filter( 'woocommerce_checkout_fields', 'hello_elementor_tasviye_pair_checkout_fields', 9999 );
+
+/**
+ * استان به‌صورت فیلد متنی (بدون دراپ‌داون).
+ *
+ * @param array<string,array<string,mixed>> $fields Checkout fields.
+ * @return array<string,array<string,mixed>>
+ */
+function hello_elementor_tasviye_state_field_as_text( $fields ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() ) {
+		return $fields;
+	}
+
+	$state_keys = array( 'billing_state', 'shipping_state' );
+
+	foreach ( array( 'billing', 'shipping' ) as $section ) {
+		if ( empty( $fields[ $section ] ) || ! is_array( $fields[ $section ] ) ) {
+			continue;
+		}
+
+		foreach ( $state_keys as $state_key ) {
+			if ( ! isset( $fields[ $section ][ $state_key ] ) ) {
+				continue;
+			}
+
+			$fields[ $section ][ $state_key ]['type'] = 'text';
+
+			if ( isset( $fields[ $section ][ $state_key ]['validate'] ) ) {
+				$validate = (array) $fields[ $section ][ $state_key ]['validate'];
+				$fields[ $section ][ $state_key ]['validate'] = array_values(
+					array_diff( $validate, array( 'state' ) )
+				);
+			}
+
+			unset( $fields[ $section ][ $state_key ]['country'], $fields[ $section ][ $state_key ]['country_field'] );
+		}
+	}
+
+	return $fields;
+}
+add_filter( 'woocommerce_checkout_fields', 'hello_elementor_tasviye_state_field_as_text', 10000 );
+
+/**
+ * ساخت ایمیل فیک/داخلی از شماره موبایل (برای الزامات ووکامرس).
+ *
+ * @param string $phone Phone number.
+ * @return string
+ */
+function hello_elementor_tasviye_phone_to_billing_email( $phone ) {
+	$digits = preg_replace( '/\D+/', '', (string) $phone );
+
+	if ( '' === $digits ) {
+		return '';
+	}
+
+	if ( str_starts_with( $digits, '98' ) && strlen( $digits ) >= 12 ) {
+		$digits = '0' . substr( $digits, 2 );
+	} elseif ( str_starts_with( $digits, '9' ) && 10 === strlen( $digits ) ) {
+		$digits = '0' . $digits;
+	}
+
+	$host = wp_parse_url( home_url(), PHP_URL_HOST );
+	if ( ! is_string( $host ) || '' === $host ) {
+		$host = 'pardis.local';
+	}
+
+	$host = strtolower( preg_replace( '/[^a-z0-9.-]/', '', $host ) );
+
+	return sanitize_email( $digits . '@' . $host );
+}
+
+/**
+ * @param array<string,mixed>|null $data Posted checkout data.
+ * @return string
+ */
+function hello_elementor_tasviye_resolve_checkout_billing_email( $data = null ) {
+	$phone = '';
+
+	if ( is_array( $data ) && isset( $data['billing_phone'] ) ) {
+		$phone = $data['billing_phone'];
+	} elseif ( function_exists( 'WC' ) && WC()->checkout() ) {
+		$phone = WC()->checkout()->get_value( 'billing_phone' );
+	}
+
+	return hello_elementor_tasviye_phone_to_billing_email( $phone );
+}
+
+/**
+ * موبایل اجباری، ایمیل مخفی (ساخته‌شده از موبایل)، فیلد کد ملی/اقتصادی.
+ *
+ * @param array<string,array<string,mixed>> $fields Checkout fields.
+ * @return array<string,array<string,mixed>>
+ */
+function hello_elementor_tasviye_customize_billing_identity_fields( $fields ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() ) {
+		return $fields;
+	}
+
+	if ( isset( $fields['billing']['billing_phone'] ) ) {
+		$fields['billing']['billing_phone']['required']     = true;
+		$fields['billing']['billing_phone']['label']        = __( 'شماره موبایل', 'hello-elementor' );
+		$fields['billing']['billing_phone']['placeholder'] = __( 'مثال: 09121234567', 'hello-elementor' );
+	}
+
+	unset( $fields['billing']['billing_email'] );
+	unset( $fields['billing']['billing_company'] );
+	unset( $fields['billing']['billing_address_2'] );
+
+	if ( isset( $fields['shipping']['shipping_company'] ) ) {
+		unset( $fields['shipping']['shipping_company'] );
+	}
+	if ( isset( $fields['shipping']['shipping_address_2'] ) ) {
+		unset( $fields['shipping']['shipping_address_2'] );
+	}
+
+	$fields['billing']['billing_national_id'] = array(
+		'type'              => 'text',
+		'label'             => __( 'کد ملی / شماره اقتصادی', 'hello-elementor' ),
+		'placeholder'       => __( 'کد ملی ۱۰ رقمی یا شماره اقتصادی', 'hello-elementor' ),
+		'required'          => true,
+		'class'             => array( 'form-row-wide' ),
+		'validate'          => array(),
+		'autocomplete'      => 'off',
+		'priority'          => 102,
+		'custom_attributes' => array(
+			'inputmode' => 'numeric',
+		),
+	);
+
+	return $fields;
+}
+add_filter( 'woocommerce_checkout_fields', 'hello_elementor_tasviye_customize_billing_identity_fields', 10001 );
+
+/**
+ * فقط مبلغ روش ارسال (بدون تکرار عنوان).
+ *
+ * @param WC_Shipping_Rate $method Shipping rate.
+ * @return string
+ */
+function hello_elementor_tasviye_shipping_method_price_html( $method ) {
+	if ( ! $method instanceof WC_Shipping_Rate ) {
+		return '';
+	}
+
+	$cost = (float) $method->get_cost();
+
+	if ( $cost <= 0 ) {
+		return esc_html__( 'رایگان', 'hello-elementor' );
+	}
+
+	if ( function_exists( 'WC' ) && WC()->cart && WC()->cart->display_prices_including_tax() ) {
+		$cost += (float) $method->get_shipping_tax();
+	}
+
+	return wc_price( $cost );
+}
+
+/**
+ * مقدار ایمیل در چک‌اوت از روی موبایل.
+ *
+ * @param mixed  $value Field value.
+ * @param string $input Field key.
+ * @return mixed
+ */
+function hello_elementor_tasviye_checkout_email_from_phone_value( $value, $input ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() || 'billing_email' !== $input ) {
+		return $value;
+	}
+
+	$generated = hello_elementor_tasviye_resolve_checkout_billing_email();
+
+	return $generated ? $generated : $value;
+}
+add_filter( 'woocommerce_checkout_get_value', 'hello_elementor_tasviye_checkout_email_from_phone_value', 15, 2 );
+
+/**
+ * ارسال کشور ایران هنگام ثبت سفارش (فیلد از UI حذف شده).
+ *
+ * @param array<string,mixed> $data Posted checkout data.
+ * @return array<string,mixed>
+ */
+function hello_elementor_tasviye_force_country_in_posted_data( $data ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() ) {
+		return $data;
+	}
+
+	$data['billing_country']  = HELLO_ELEMENTOR_TASVIYE_COUNTRY;
+	$data['shipping_country'] = HELLO_ELEMENTOR_TASVIYE_COUNTRY;
+
+	$email = hello_elementor_tasviye_resolve_checkout_billing_email( $data );
+	if ( $email && is_email( $email ) ) {
+		$data['billing_email'] = $email;
+	}
+
+	return $data;
+}
+add_filter( 'woocommerce_checkout_posted_data', 'hello_elementor_tasviye_force_country_in_posted_data' );
+
+/**
+ * اعتبارسنجی موبایل و ایمیل ساخته‌شده از موبایل.
+ *
+ * @param array<string,mixed> $data   Posted data.
+ * @param WP_Error            $errors Errors.
+ */
+function hello_elementor_tasviye_validate_billing_identity( $data, $errors ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() ) {
+		return;
+	}
+
+	$phone = isset( $data['billing_phone'] ) ? trim( (string) $data['billing_phone'] ) : '';
+	if ( '' === $phone ) {
+		$errors->add( 'billing_phone', __( 'شماره موبایل الزامی است.', 'hello-elementor' ) );
+	} elseif ( function_exists( 'WC_Validation' ) && ! WC_Validation::is_phone( $phone ) ) {
+		$errors->add( 'billing_phone', __( 'شماره موبایل معتبر نیست.', 'hello-elementor' ) );
+	}
+
+	$national_id = isset( $data['billing_national_id'] ) ? preg_replace( '/\s+/', '', (string) $data['billing_national_id'] ) : '';
+	if ( '' === $national_id ) {
+		$errors->add( 'billing_national_id', __( 'کد ملی یا شماره اقتصادی الزامی است.', 'hello-elementor' ) );
+	}
+
+	$email = hello_elementor_tasviye_resolve_checkout_billing_email( $data );
+	if ( ! $email || ! is_email( $email ) ) {
+		$errors->add( 'billing_email', __( 'برای ثبت سفارش شماره موبایل معتبر وارد کنید.', 'hello-elementor' ) );
+	}
+}
+add_action( 'woocommerce_after_checkout_validation', 'hello_elementor_tasviye_validate_billing_identity', 10, 2 );
+
+/**
+ * @param WC_Order            $order Order.
+ * @param array<string,mixed> $data  Checkout data.
+ */
+function hello_elementor_tasviye_set_order_country_iran( $order, $data ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() ) {
+		return;
+	}
+
+	$order->set_billing_country( HELLO_ELEMENTOR_TASVIYE_COUNTRY );
+
+	if ( $order->needs_shipping_address() ) {
+		$order->set_shipping_country( HELLO_ELEMENTOR_TASVIYE_COUNTRY );
+	}
+
+	$email = hello_elementor_tasviye_resolve_checkout_billing_email( $data );
+	if ( $email && is_email( $email ) ) {
+		$order->set_billing_email( $email );
+	}
+
+	if ( ! empty( $data['billing_national_id'] ) ) {
+		$national_id = sanitize_text_field( $data['billing_national_id'] );
+		$order->update_meta_data( '_billing_national_id', $national_id );
+	}
+}
+add_action( 'woocommerce_checkout_create_order', 'hello_elementor_tasviye_set_order_country_iran', 10, 2 );
+
+/**
+ * کشور مشتری در سشن چک‌اوت (محاسبه استان / حمل‌ونقل).
+ */
+function hello_elementor_tasviye_set_customer_country_iran() {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() || ! function_exists( 'WC' ) || ! WC()->customer ) {
+		return;
+	}
+
+	$customer = WC()->customer;
+
+	$customer->set_billing_country( HELLO_ELEMENTOR_TASVIYE_COUNTRY );
+	$customer->set_shipping_country( HELLO_ELEMENTOR_TASVIYE_COUNTRY );
+
+	if ( function_exists( 'wc_ship_to_billing_address_only' ) && wc_ship_to_billing_address_only() ) {
+		$address_props = array( 'first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'state', 'postcode' );
+		foreach ( $address_props as $prop ) {
+			$getter = 'get_billing_' . $prop;
+			$setter = 'set_shipping_' . $prop;
+			if ( is_callable( array( $customer, $getter ) ) && is_callable( array( $customer, $setter ) ) ) {
+				$customer->$setter( $customer->$getter() );
+			}
+		}
+	}
+}
+add_action( 'woocommerce_before_checkout_form', 'hello_elementor_tasviye_set_customer_country_iran', 1 );
+add_action( 'woocommerce_checkout_update_order_review', 'hello_elementor_tasviye_set_customer_country_iran', 1 );
+
+/**
+ * همگام‌سازی ایمیل مشتری با موبایل هنگام به‌روزرسانی AJAX چک‌اوت.
+ *
+ * @param string $posted_data Serialized form data.
+ */
+function hello_elementor_tasviye_sync_customer_email_from_phone( $posted_data ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() || ! function_exists( 'WC' ) || ! WC()->customer ) {
+		return;
+	}
+
+	$posted = array();
+	if ( is_string( $posted_data ) ) {
+		parse_str( $posted_data, $posted );
+	}
+
+	$email = hello_elementor_tasviye_resolve_checkout_billing_email( $posted );
+	if ( $email && is_email( $email ) ) {
+		WC()->customer->set_billing_email( $email );
+	}
+}
+add_action( 'woocommerce_checkout_update_order_review', 'hello_elementor_tasviye_sync_customer_email_from_phone', 20 );
+
+/**
+ * محاسبه حمل‌ونقل پس از تنظیم کشور/آدرس (نمایش روش‌های ارسال در سایدبار).
+ */
+function hello_elementor_tasviye_calculate_checkout_shipping() {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() || ! function_exists( 'WC' ) || ! WC()->cart || ! WC()->cart->needs_shipping() ) {
+		return;
+	}
+
+	hello_elementor_tasviye_set_customer_country_iran();
+
+	if ( WC()->cart->show_shipping() ) {
+		WC()->cart->calculate_shipping();
+		hello_elementor_tasviye_set_default_shipping_methods();
+	}
+}
+add_action( 'woocommerce_before_checkout_form', 'hello_elementor_tasviye_calculate_checkout_shipping', 15 );
+add_action( 'woocommerce_checkout_update_order_review', 'hello_elementor_tasviye_calculate_checkout_shipping', 15 );
+
+/**
+ * @param array<string,string> $args Field args.
+ * @param string               $key  Field key.
+ * @param mixed                $value Value.
+ * @return array<string,string>
+ */
+function hello_elementor_tasviye_checkout_form_field_args( $args, $key, $value ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() ) {
+		return $args;
+	}
+
+	if ( false !== strpos( $key, '_state' ) && ( ! isset( $args['type'] ) || 'state' === $args['type'] ) ) {
+		$args['type'] = 'text';
+	}
+
+	$input_class   = isset( $args['input_class'] ) ? (array) $args['input_class'] : array();
+	$input_class   = array_diff( $input_class, array( 'state_select', 'select2-hidden-accessible' ) );
+	$input_class[] = 'tasviye-field__input';
+
+	$ltr_types      = array( 'tel', 'email', 'number', 'date', 'time' );
+	$ltr_field_keys = array(
+		'billing_phone',
+		'shipping_phone',
+		'billing_postcode',
+		'shipping_postcode',
+		'billing_email',
+	);
+	$is_ltr         = in_array( $args['type'] ?? '', $ltr_types, true ) || in_array( $key, $ltr_field_keys, true );
+
+	if ( $is_ltr ) {
+		$input_class[] = 'tasviye-field__input--ltr';
+	}
+
+	$args['input_class'] = array_unique( $input_class );
+
+	$label_class   = isset( $args['label_class'] ) ? (array) $args['label_class'] : array();
+	$label_class[] = 'tasviye-field__label';
+	$args['label_class'] = array_unique( $label_class );
+
+	$row_class   = isset( $args['class'] ) ? (array) $args['class'] : array();
+	$row_class[] = 'tasviye-field';
+	$args['class'] = array_unique( $row_class );
+
+	return $args;
+}
+add_filter( 'woocommerce_form_field_args', 'hello_elementor_tasviye_checkout_form_field_args', 20, 3 );
+
+/**
+ * AJAX fragments for custom checkout sidebar blocks.
+ *
+ * @param array<string,string> $fragments Fragments.
+ * @return array<string,string>
+ */
+function hello_elementor_tasviye_checkout_fragments( $fragments ) {
+	if ( ! hello_elementor_should_load_pardis_checkout_assets() || ! function_exists( 'WC' ) || ! WC()->cart ) {
+		return $fragments;
+	}
+
+	ob_start();
+	$shipping_methods_template = get_theme_file_path( 'tasviye/shipping-methods.php' );
+	if ( is_readable( $shipping_methods_template ) ) {
+		include $shipping_methods_template;
+	}
+	$fragments['#tasviye-shipping-methods'] = ob_get_clean();
+
+	$cart            = WC()->cart;
+	$shipping_total  = (float) $cart->get_shipping_total();
+	$total           = (float) $cart->get_total( 'edit' );
+	$format_callback = function_exists( 'hello_elementor_format_cart_price_html' ) ? 'hello_elementor_format_cart_price_html' : 'wc_price';
+
+	if ( $cart->needs_shipping() ) {
+		$shipping_label = __( 'محاسبه می‌شود', 'hello-elementor' );
+		if ( $shipping_total > 0 ) {
+			$shipping_label = $format_callback( $shipping_total );
+		} elseif ( $cart->show_shipping() && 0.0 === $shipping_total ) {
+			$shipping_label = __( 'رایگان', 'hello-elementor' );
+		}
+
+		$fragments['#tasviye-summary-shipping'] = '<span class="tasviye-summary__amount" id="tasviye-summary-shipping">' . wp_kses_post( $shipping_label ) . '</span>';
+	}
+
+	$fragments['#tasviye-summary-total'] = '<span class="tasviye-summary__total-value" id="tasviye-summary-total">' . wp_kses_post(
+		$format_callback( $total )
+	) . '</span>';
+
+	return $fragments;
+}
+add_filter( 'woocommerce_update_order_review_fragments', 'hello_elementor_tasviye_checkout_fragments' );
+
+/**
+ * @param string[] $classes Body classes.
+ * @return string[]
+ */
+function hello_elementor_pardis_checkout_body_class( $classes ) {
+	if ( hello_elementor_should_load_pardis_checkout_assets() ) {
+		$classes[] = 'tasviye-page';
+	}
+	return $classes;
+}
+add_filter( 'body_class', 'hello_elementor_pardis_checkout_body_class' );
+
+/**
+ * Force custom Pardis checkout template on WooCommerce checkout URL.
+ *
+ * @param string $template Current template path.
+ * @return string
+ */
+function hello_elementor_force_pardis_checkout_template( $template ) {
+	if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || is_wc_endpoint_url() ) {
+		return $template;
+	}
+
+	$pardis_checkout = get_theme_file_path( 'page-templates/template-pardis-checkout.php' );
+	if ( file_exists( $pardis_checkout ) ) {
+		return $pardis_checkout;
+	}
+
+	return $template;
+}
+add_filter( 'template_include', 'hello_elementor_force_pardis_checkout_template', PHP_INT_MAX - 5 );
+
+/**
+ * Prevent Elementor theme builder from replacing the checkout page layout.
+ *
+ * @param bool   $need_override Whether Elementor handles this location.
+ * @param string $location      Theme location.
+ * @return bool
+ */
+function hello_elementor_skip_elementor_on_checkout( $need_override, $location ) {
+	if ( function_exists( 'is_checkout' ) && is_checkout() && ! is_wc_endpoint_url() && 'single' === $location ) {
+		return false;
+	}
+
+	if ( function_exists( 'hello_elementor_should_load_pardis_magazine_assets' ) && hello_elementor_should_load_pardis_magazine_assets() && 'single' === $location ) {
+		return false;
+	}
+
+	if ( function_exists( 'hello_elementor_should_load_pardis_blog_archive_assets' ) && hello_elementor_should_load_pardis_blog_archive_assets() && 'archive' === $location ) {
+		return false;
+	}
+
+	return $need_override;
+}
+add_filter( 'elementor/theme/need_override_location', 'hello_elementor_skip_elementor_on_checkout', 10, 2 );
+
+/**
+ * Assets for custom Pardis single blog post UI.
+ */
+function hello_elementor_should_load_pardis_magazine_assets() {
+	return is_singular( 'post' );
+}
+
+/**
+ * Blog posts index (not the site front page).
+ *
+ * @return bool
+ */
+function hello_elementor_is_blog_posts_index() {
+	return is_home() && ! is_front_page();
+}
+
+/**
+ * @return bool
+ */
+function hello_elementor_should_load_pardis_blog_archive_assets() {
+	if ( is_admin() ) {
+		return false;
+	}
+
+	if ( hello_elementor_is_blog_posts_index() || is_category() || is_tag() || is_author() || is_date() || is_search() ) {
+		return true;
+	}
+
+	return false;
+}
+
+/**
+ * @return string
+ */
+function hello_elementor_magazine_get_blog_url() {
+	$posts_page_id = (int) get_option( 'page_for_posts' );
+
+	if ( $posts_page_id ) {
+		return (string) get_permalink( $posts_page_id );
+	}
+
+	return (string) home_url( '/' );
+}
+
+/**
+ * @return string
+ */
+function hello_elementor_magazine_get_archive_title() {
+	if ( is_search() ) {
+		/* translators: %s: search query. */
+		return sprintf( __( 'نتایج جستجو: %s', 'hello-elementor' ), get_search_query() );
+	}
+
+	if ( is_category() ) {
+		return (string) single_cat_title( '', false );
+	}
+
+	if ( is_tag() ) {
+		return (string) single_tag_title( '', false );
+	}
+
+	if ( is_author() ) {
+		$author = get_queried_object();
+
+		if ( $author instanceof WP_User ) {
+			/* translators: %s: author name. */
+			return sprintf( __( 'نویسنده: %s', 'hello-elementor' ), $author->display_name );
+		}
+	}
+
+	if ( is_year() ) {
+		/* translators: %s: year. */
+		return sprintf( __( 'آرشیو %s', 'hello-elementor' ), get_the_date( _x( 'Y', 'yearly archives date format', 'hello-elementor' ) ) );
+	}
+
+	if ( is_month() ) {
+		/* translators: %s: month and year. */
+		return sprintf( __( 'آرشیو %s', 'hello-elementor' ), get_the_date( _x( 'F Y', 'monthly archives date format', 'hello-elementor' ) ) );
+	}
+
+	if ( is_day() ) {
+		/* translators: %s: day. */
+		return sprintf( __( 'آرشیو %s', 'hello-elementor' ), get_the_date() );
+	}
+
+	$posts_page_id = (int) get_option( 'page_for_posts' );
+
+	if ( $posts_page_id ) {
+		return (string) get_the_title( $posts_page_id );
+	}
+
+	return __( 'مجله', 'hello-elementor' );
+}
+
+/**
+ * @return string
+ */
+function hello_elementor_magazine_get_archive_description() {
+	if ( is_category() || is_tag() ) {
+		$description = term_description();
+
+		if ( is_string( $description ) ) {
+			return wp_strip_all_tags( $description );
+		}
+	}
+
+	if ( is_author() ) {
+		$author = get_queried_object();
+
+		if ( $author instanceof WP_User ) {
+			$bio = get_the_author_meta( 'description', $author->ID );
+
+			if ( is_string( $bio ) && '' !== trim( $bio ) ) {
+				return wp_strip_all_tags( $bio );
+			}
+		}
+	}
+
+	return '';
+}
+
+function hello_elementor_pardis_magazine_assets() {
+	if ( ! hello_elementor_should_load_pardis_magazine_assets() && ! hello_elementor_should_load_pardis_blog_archive_assets() ) {
+		return;
+	}
+
+	wp_enqueue_style(
+		'hello-pardis-magazine',
+		get_theme_file_uri( 'magazine/magazine.css' ),
+		array(),
+		HELLO_ELEMENTOR_VERSION
+	);
+
+	if ( hello_elementor_should_load_pardis_blog_archive_assets() ) {
+		wp_enqueue_style(
+			'hello-pardis-magazine-archive',
+			get_theme_file_uri( 'magazine/archive.css' ),
+			array( 'hello-pardis-magazine' ),
+			HELLO_ELEMENTOR_VERSION
+		);
+	}
+
+	if ( hello_elementor_should_load_pardis_magazine_assets() ) {
+		wp_enqueue_script(
+			'hello-pardis-magazine',
+			get_theme_file_uri( 'magazine/magazine.js' ),
+			array(),
+			HELLO_ELEMENTOR_VERSION,
+			true
+		);
+	}
+}
+add_action( 'wp_enqueue_scripts', 'hello_elementor_pardis_magazine_assets', 30 );
+
+/**
+ * @param string[] $classes Body classes.
+ * @return string[]
+ */
+function hello_elementor_pardis_magazine_body_class( $classes ) {
+	if ( hello_elementor_should_load_pardis_magazine_assets() || hello_elementor_should_load_pardis_blog_archive_assets() ) {
+		$classes[] = 'magazine-page';
+	}
+
+	if ( hello_elementor_should_load_pardis_blog_archive_assets() ) {
+		$classes[] = 'blog-archive-page';
+	}
+
+	return $classes;
+}
+add_filter( 'body_class', 'hello_elementor_pardis_magazine_body_class' );
+
+/**
+ * @param WP_Query $query Main query.
+ */
+function hello_elementor_magazine_archive_query( $query ) {
+	if ( is_admin() || ! $query->is_main_query() ) {
+		return;
+	}
+
+	if ( ( $query->is_home() && ! $query->is_front_page() ) || $query->is_category() || $query->is_tag() || $query->is_author() || $query->is_date() ) {
+		$query->set( 'posts_per_page', 12 );
+	}
+
+	if ( $query->is_search() ) {
+		$query->set( 'post_type', 'post' );
+	}
+}
+add_action( 'pre_get_posts', 'hello_elementor_magazine_archive_query' );
+
+/**
+ * Force custom Pardis blog archive templates.
+ *
+ * @param string $template Current template path.
+ * @return string
+ */
+function hello_elementor_force_pardis_blog_archive_template( $template ) {
+	if ( ! hello_elementor_should_load_pardis_blog_archive_assets() ) {
+		return $template;
+	}
+
+	if ( is_search() ) {
+		$search_template = get_theme_file_path( 'search.php' );
+		if ( file_exists( $search_template ) ) {
+			return $search_template;
+		}
+	}
+
+	if ( hello_elementor_is_blog_posts_index() ) {
+		$home_template = get_theme_file_path( 'home.php' );
+		if ( file_exists( $home_template ) ) {
+			return $home_template;
+		}
+	}
+
+	if ( is_category() || is_tag() || is_author() || is_date() ) {
+		$archive_template = get_theme_file_path( 'archive.php' );
+		if ( file_exists( $archive_template ) ) {
+			return $archive_template;
+		}
+	}
+
+	return $template;
+}
+add_filter( 'template_include', 'hello_elementor_force_pardis_blog_archive_template', PHP_INT_MAX - 5 );
+
+/**
+ * @param int $post_id Post ID.
+ * @return int
+ */
+function hello_elementor_magazine_reading_time( $post_id = 0 ) {
+	$post_id = $post_id ? (int) $post_id : get_the_ID();
+	$content = get_post_field( 'post_content', $post_id );
+
+	if ( ! is_string( $content ) || '' === $content ) {
+		return 1;
+	}
+
+	$plain   = wp_strip_all_tags( $content );
+	$minutes = (int) ceil( mb_strlen( $plain ) / 800 );
+
+	return max( 1, $minutes );
+}
+
+/**
+ * @param int $post_id Post ID.
+ * @param int $limit   Max posts.
+ * @return WP_Query|null
+ */
+function hello_elementor_magazine_get_related_posts( $post_id, $limit = 4 ) {
+	$post_id    = (int) $post_id;
+	$categories = wp_get_post_categories( $post_id );
+
+	if ( empty( $categories ) ) {
+		return null;
+	}
+
+	return new WP_Query(
+		array(
+			'post_type'           => 'post',
+			'posts_per_page'      => max( 1, (int) $limit ),
+			'post__not_in'        => array( $post_id ),
+			'category__in'        => $categories,
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+		)
+	);
+}
+
+/**
+ * Prepare post HTML for heading extraction (mirrors core content filters).
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function hello_elementor_magazine_get_parsed_content_html( $post_id ) {
+	$content = get_post_field( 'post_content', (int) $post_id );
+
+	if ( ! is_string( $content ) || '' === trim( $content ) ) {
+		return '';
+	}
+
+	if ( function_exists( 'do_blocks' ) ) {
+		$content = do_blocks( $content );
+	}
+
+	$content = shortcode_unautop( $content );
+	$content = do_shortcode( $content );
+
+	if ( function_exists( 'wp_filter_content_tags' ) ) {
+		$content = wp_filter_content_tags( $content );
+	}
+
+	$content = wptexturize( $content );
+	$content = convert_smilies( $content );
+	$content = wpautop( $content );
+	$content = capital_P_dangit( $content );
+
+	return $content;
+}
+
+/**
+ * @param string $html Post HTML.
+ * @return array<int, array{id: string, text: string}>
+ */
+function hello_elementor_magazine_parse_h2_toc( $html ) {
+	$items = array();
+	$index = 0;
+
+	if ( ! preg_match_all( '/<h2(\s[^>]*)?>(.*?)<\/h2>/is', $html, $matches, PREG_SET_ORDER ) ) {
+		return $items;
+	}
+
+	foreach ( $matches as $match ) {
+		$text = trim( html_entity_decode( wp_strip_all_tags( $match[2] ), ENT_QUOTES, 'UTF-8' ) );
+
+		if ( '' === $text ) {
+			continue;
+		}
+
+		++$index;
+		$id = 'mag-section-' . $index;
+		$attrs = isset( $match[1] ) ? $match[1] : '';
+
+		if ( preg_match( '/\sid=[\'"]([^\'"]+)[\'"]/i', $attrs, $id_match ) ) {
+			$id = sanitize_html_class( $id_match[1] );
+		}
+
+		$items[] = array(
+			'id'   => $id,
+			'text' => $text,
+		);
+	}
+
+	return $items;
+}
+
+/**
+ * @param int $post_id Post ID.
+ * @return array<int, array{id: string, text: string}>
+ */
+function hello_elementor_magazine_get_toc_items( $post_id = 0 ) {
+	$post_id = $post_id ? (int) $post_id : get_the_ID();
+
+	return hello_elementor_magazine_parse_h2_toc(
+		hello_elementor_magazine_get_parsed_content_html( $post_id )
+	);
+}
+
+/**
+ * @param string $content Post content.
+ * @return string
+ */
+function hello_elementor_magazine_add_h2_ids( $content ) {
+	if ( ! hello_elementor_should_load_pardis_magazine_assets() || ! in_the_loop() ) {
+		return $content;
+	}
+
+	$index = 0;
+
+	return preg_replace_callback(
+		'/<h2(\s[^>]*)?>(.*?)<\/h2>/is',
+		static function ( $matches ) use ( &$index ) {
+			$attrs = isset( $matches[1] ) ? $matches[1] : '';
+
+			if ( preg_match( '/\sid=[\'"][^\'"]+[\'"]/i', $attrs ) ) {
+				return $matches[0];
+			}
+
+			++$index;
+
+			return '<h2 id="' . esc_attr( 'mag-section-' . $index ) . '"' . $attrs . '>' . $matches[2] . '</h2>';
+		},
+		$content
+	);
+}
+add_filter( 'the_content', 'hello_elementor_magazine_add_h2_ids', 20 );
 
 /**
  * Global YekanBakhFaNum font faces for all pages (front, archive, single, etc.).
@@ -739,6 +1994,48 @@ function hello_elementor_woocommerce_product_query_stock_order( $query ) {
 }
 
 /**
+ * صفحهٔ فروشگاه با ?hello_on_sale=1 فقط محصولات تخفیف‌خورده (برای لینک «مشاهده همه» کاروسل محصولات ویژه).
+ *
+ * @param WP_Query $query کوئری اصلی آرشیو محصول.
+ * @return void
+ */
+function hello_elementor_shop_on_sale_query_var( $query ) {
+	if ( is_admin() || ! $query->is_main_query() ) {
+		return;
+	}
+	if ( ! function_exists( 'is_shop' ) || ! is_shop() ) {
+		return;
+	}
+	if ( function_exists( 'is_product_taxonomy' ) && is_product_taxonomy() ) {
+		return;
+	}
+	if ( empty( $_GET['hello_on_sale'] ) || '1' !== sanitize_text_field( wp_unslash( (string) $_GET['hello_on_sale'] ) ) ) {
+		return;
+	}
+	if ( ! function_exists( 'wc_get_product_ids_on_sale' ) ) {
+		return;
+	}
+
+	$sale_ids = array_values( array_filter( array_map( 'absint', (array) wc_get_product_ids_on_sale() ) ) );
+	if ( empty( $sale_ids ) ) {
+		$query->set( 'post__in', array( 0 ) );
+		return;
+	}
+
+	$existing = $query->get( 'post__in' );
+	if ( is_array( $existing ) && ! empty( $existing ) ) {
+		$sale_ids = array_values( array_intersect( $existing, $sale_ids ) );
+		if ( empty( $sale_ids ) ) {
+			$query->set( 'post__in', array( 0 ) );
+			return;
+		}
+	}
+
+	$query->set( 'post__in', $sale_ids );
+}
+add_action( 'woocommerce_product_query', 'hello_elementor_shop_on_sale_query_var', 5 );
+
+/**
  * Override WooCommerce product images template
  */
 if ( ! function_exists( 'hello_elementor_show_product_images' ) ) {
@@ -761,6 +2058,7 @@ add_action( 'wp', function() {
 /**
  * Custom Single Product Summary
  */
+remove_action( 'woocommerce_before_main_content', 'woocommerce_breadcrumb', 20 );
 remove_action( 'woocommerce_single_product_summary', 'woocommerce_template_single_title', 5 );
 remove_action( 'woocommerce_single_product_summary', 'woocommerce_template_single_rating', 10 );
 remove_action( 'woocommerce_single_product_summary', 'woocommerce_template_single_price', 10 );
@@ -2228,7 +3526,6 @@ function hello_elementor_add_service_selection() {
 			box-shadow: 0 2px 8px rgba(19, 54, 157, 0.15);
 			background-color: rgba(19, 54, 157, 0.08);
 		}
-		}
 		.service-selection-content {
 			flex: 1;
 			text-align: right;
@@ -2260,24 +3557,37 @@ function hello_elementor_add_service_selection() {
 			font-size: 20px;
 		}
 	</style>
-
-	<script>
-		document.addEventListener('DOMContentLoaded', function() {
-			const serviceTrigger = document.getElementById('service-selection-trigger');
-			if (serviceTrigger) {
-				serviceTrigger.addEventListener('click', function() {
-					// Placeholder for click action
-					console.log('Service selection clicked');
-				});
-			}
-		});
-	</script>
 	<?php
 }
 
 
 require HELLO_THEME_PATH . '/includes/service-modal.php';
 
+
+/**
+ * @param array $cart_item Cart item.
+ * @return array<int, array{name: string, price: int}>
+ */
+function hello_elementor_get_cart_item_services( $cart_item ) {
+	if ( ! isset( $cart_item['selected_services'] ) || ! is_array( $cart_item['selected_services'] ) ) {
+		return array();
+	}
+
+	$services = array();
+
+	foreach ( $cart_item['selected_services'] as $service ) {
+		if ( empty( $service['name'] ) ) {
+			continue;
+		}
+
+		$services[] = array(
+			'name'  => (string) $service['name'],
+			'price' => isset( $service['price'] ) ? (int) $service['price'] : 0,
+		);
+	}
+
+	return $services;
+}
 
 /**
  * Add selected services to cart item data
@@ -5113,6 +6423,282 @@ add_action('wp_footer', 'add_floating_call_button');
 
 
 /**
+ * Product image URL at original upload size (same as single product gallery).
+ *
+ * @param WC_Product $product Product or variation.
+ * @return string
+ */
+function hello_elementor_get_product_image_url( $product ) {
+	if ( ! $product instanceof WC_Product ) {
+		return wc_placeholder_img_src( 'full' );
+	}
+
+	$image_id = (int) $product->get_image_id();
+	if ( $image_id <= 0 ) {
+		return wc_placeholder_img_src( 'full' );
+	}
+
+	$url = wp_get_attachment_url( $image_id );
+	if ( ! $url ) {
+		$url = wp_get_attachment_image_url( $image_id, 'full' );
+	}
+
+	if ( ! $url ) {
+		$url = wc_placeholder_img_src( 'full' );
+	}
+
+	return apply_filters( 'hello_elementor_product_image_url', $url, $product, $image_id );
+}
+
+/**
+ * Default warranty label when product has no custom warranty meta.
+ *
+ * @return string
+ */
+function hello_elementor_get_cart_default_warranty_text() {
+	return apply_filters(
+		'hello_elementor_cart_default_warranty_text',
+		__( 'اصالت و سلامت فیزیکی کالا', 'hello-elementor' )
+	);
+}
+
+/**
+ * Warranty text from product meta (same source as single product features).
+ *
+ * @param int $product_id Product ID.
+ * @return string
+ */
+function hello_elementor_get_product_warranty_text( $product_id ) {
+	$product_id = absint( $product_id );
+	if ( $product_id <= 0 ) {
+		return '';
+	}
+
+	$warranty = get_post_meta( $product_id, '_warranty', true );
+	if ( is_string( $warranty ) && '' !== trim( $warranty ) ) {
+		return trim( $warranty );
+	}
+
+	$warranty_title = get_post_meta( $product_id, '_hello_warranty_title', true );
+	if ( is_string( $warranty_title ) && '' !== trim( wp_strip_all_tags( $warranty_title ) ) ) {
+		return trim( wp_strip_all_tags( $warranty_title ) );
+	}
+
+	return '';
+}
+
+/**
+ * Stock label for cart item meta row.
+ *
+ * @param WC_Product $product Product object.
+ * @return string
+ */
+function hello_elementor_get_cart_item_stock_label( $product ) {
+	if ( ! $product instanceof WC_Product ) {
+		return '';
+	}
+
+	if ( ! $product->is_in_stock() ) {
+		return __( 'ناموجود', 'hello-elementor' );
+	}
+
+	$stock_qty = $product->get_stock_quantity();
+	if ( null !== $stock_qty && $stock_qty > 0 ) {
+		return sprintf(
+			/* translators: %s: stock quantity */
+			__( 'موجود در انبار (%s عدد)', 'hello-elementor' ),
+			number_format_i18n( $stock_qty )
+		);
+	}
+
+	return __( 'موجود در انبار', 'hello-elementor' );
+}
+
+/**
+ * Variation color/label for cart item pill.
+ *
+ * @param array<string,mixed> $cart_item Cart line item.
+ * @return array{label:string,color:string}|null
+ */
+function hello_elementor_get_cart_item_variation_display( $cart_item ) {
+	if ( empty( $cart_item['variation'] ) || ! is_array( $cart_item['variation'] ) ) {
+		return null;
+	}
+
+	$color_map = array(
+		'مشکی'       => '#1a1a1a',
+		'black'      => '#1a1a1a',
+		'سفید'       => '#f5f5f5',
+		'white'      => '#f5f5f5',
+		'آبی'        => '#2563eb',
+		'blue'       => '#2563eb',
+		'قرمز'       => '#dc2626',
+		'red'        => '#dc2626',
+		'سبز'        => '#16a34a',
+		'green'      => '#16a34a',
+		'طلایی'      => '#d4af37',
+		'gold'       => '#d4af37',
+		'نقره‌ای'    => '#c0c0c0',
+		'silver'     => '#c0c0c0',
+		'خاکستری'    => '#6b7280',
+		'gray'       => '#6b7280',
+		'grey'       => '#6b7280',
+	);
+
+	foreach ( $cart_item['variation'] as $attr_value ) {
+		$label = wc_clean( wp_strip_all_tags( (string) $attr_value ) );
+		if ( '' === $label ) {
+			continue;
+		}
+
+		$key = strtolower( trim( $label ) );
+		$color = isset( $color_map[ $label ] ) ? $color_map[ $label ] : ( isset( $color_map[ $key ] ) ? $color_map[ $key ] : '#d1d5db' );
+
+		return array(
+			'label' => $label,
+			'color' => $color,
+		);
+	}
+
+	return null;
+}
+
+/**
+ * Currency label for cart prices (text, not SVG — survives wp_kses_post).
+ *
+ * @return string
+ */
+function hello_elementor_get_cart_currency_label() {
+	return apply_filters( 'hello_elementor_cart_currency_label', __( 'تومان', 'hello-elementor' ) );
+}
+
+/**
+ * Format cart price amount with thousand separators (every 3 digits).
+ *
+ * @param float|int|string $amount Price amount.
+ * @return string
+ */
+function hello_elementor_format_cart_price_amount( $amount ) {
+	$amount = max( 0, (float) $amount );
+
+	$decimals      = function_exists( 'wc_get_price_decimals' ) ? (int) wc_get_price_decimals() : 0;
+	$decimal_sep   = function_exists( 'wc_get_price_decimal_separator' ) ? wc_get_price_decimal_separator() : '.';
+	$thousand_sep  = function_exists( 'wc_get_price_thousand_separator' ) ? wc_get_price_thousand_separator() : ',';
+	if ( '' === $thousand_sep ) {
+		$thousand_sep = ',';
+	}
+
+	$formatted = number_format( $amount, $decimals, $decimal_sep, $thousand_sep );
+
+	if ( function_exists( 'convert_to_persian_number' ) ) {
+		$formatted = convert_to_persian_number( $formatted );
+	}
+
+	return $formatted;
+}
+
+/**
+ * Format cart price with Persian digits and visible currency unit.
+ *
+ * @param float|int|string $amount Price amount.
+ * @param array<string,string> $args Optional prefix (e.g. "- ").
+ * @return string Safe HTML.
+ */
+function hello_elementor_format_cart_price_html( $amount, $args = array() ) {
+	$prefix    = isset( $args['prefix'] ) ? (string) $args['prefix'] : '';
+	$formatted = hello_elementor_format_cart_price_amount( $amount );
+
+	return sprintf(
+		'%s<span class="cart-price-amount">%s</span> <span class="cart-price-currency">%s</span>',
+		esc_html( $prefix ),
+		esc_html( $formatted ),
+		esc_html( hello_elementor_get_cart_currency_label() )
+	);
+}
+
+/**
+ * Cart page fragments for AJAX updates (no full page reload).
+ *
+ * @return array<string,mixed>
+ */
+function hello_elementor_get_pardis_cart_page_payload() {
+	$empty_payload = array(
+		'is_empty'              => true,
+		'count'                 => 0,
+		'total_items_badge'     => '۰ ' . __( 'کالا', 'hello-elementor' ),
+		'summary_items_count'   => __( 'قیمت کالاها (۰)', 'hello-elementor' ),
+		'summary_original_html' => hello_elementor_format_cart_price_html( 0 ),
+		'summary_discount_html' => '',
+		'summary_total_html'    => hello_elementor_format_cart_price_html( 0 ),
+		'summary_profit_html'   => '',
+		'show_profit'           => false,
+		'items'                 => array(),
+	);
+
+	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+		return $empty_payload;
+	}
+
+	$cart = WC()->cart;
+	$cart->calculate_totals();
+
+	if ( $cart->is_empty() ) {
+		return $empty_payload;
+	}
+
+	$items_count = (int) $cart->get_cart_contents_count();
+	$subtotal    = (float) $cart->get_subtotal();
+	$total       = (float) $cart->get_total( 'edit' );
+	$regular_subtotal = 0.0;
+	$items_data  = array();
+
+	foreach ( $cart->get_cart() as $cart_item_key => $cart_item ) {
+		$product = isset( $cart_item['data'] ) ? $cart_item['data'] : null;
+		if ( ! $product || ! $product->exists() ) {
+			continue;
+		}
+
+		$quantity      = max( 1, (int) $cart_item['quantity'] );
+		$regular_price = (float) $product->get_regular_price();
+		$sale_price    = (float) $product->get_price();
+		$line_regular  = $regular_price > 0 ? (int) round( $regular_price * $quantity ) : 0;
+		$line_price    = (int) round( (float) $cart_item['line_total'] );
+		if ( $line_price <= 0 ) {
+			$line_price = (int) round( $sale_price * $quantity );
+		}
+		$regular_subtotal += $line_regular > 0 ? $line_regular : ( $sale_price * $quantity );
+
+		$items_data[ $cart_item_key ] = array(
+			'quantity'            => $quantity,
+			'quantity_display'    => number_format_i18n( $quantity ),
+			'line_price'          => $line_price,
+			'line_regular'        => $line_regular > 0 ? $line_regular : $line_price,
+			'line_price_html'     => hello_elementor_format_cart_price_html( $line_price ),
+			'line_regular_html'   => ( $line_regular > $line_price ) ? hello_elementor_format_cart_price_html( $line_regular ) : '',
+			'has_line_discount'   => $line_regular > $line_price,
+		);
+	}
+	$discount = max( 0, $regular_subtotal - $subtotal );
+
+	return array(
+		'is_empty'              => false,
+		'count'                 => $items_count,
+		'total_items_badge'     => number_format_i18n( $items_count ) . ' ' . __( 'کالا', 'hello-elementor' ),
+		'summary_items_count'   => sprintf(
+			/* translators: %s: items count */
+			__( 'قیمت کالاها (%s)', 'hello-elementor' ),
+			number_format_i18n( $items_count )
+		),
+		'summary_original_html' => hello_elementor_format_cart_price_html( $subtotal ),
+		'summary_discount_html' => $discount > 0 ? hello_elementor_format_cart_price_html( $discount, array( 'prefix' => '- ' ) ) : hello_elementor_format_cart_price_html( 0 ),
+		'summary_total_html'    => hello_elementor_format_cart_price_html( $total ),
+		'summary_profit_html'   => $discount > 0 ? hello_elementor_format_cart_price_html( $discount ) : '',
+		'show_profit'           => $discount > 0,
+		'items'                 => $items_data,
+	);
+}
+
+/**
  * Build header cart drawer payload.
  *
  * @return array<string,mixed>
@@ -5147,10 +6733,7 @@ function hello_elementor_get_header_cart_payload() {
 		}
 
 		$product_name  = $product->get_name();
-		$product_image = wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_thumbnail' );
-		if ( ! $product_image ) {
-			$product_image = wc_placeholder_img_src( 'woocommerce_thumbnail' );
-		}
+		$product_image = hello_elementor_get_product_image_url( $product );
 		$quantity     = max( 1, (int) $cart_item['quantity'] );
 		$line_subtotal = WC()->cart->get_product_subtotal( $product, $quantity );
 		?>
@@ -5162,6 +6745,23 @@ function hello_elementor_get_header_cart_payload() {
 				<div class="cart-item-head">
 					<div>
 						<h3 class="cart-item-title"><?php echo esc_html( $product_name ); ?></h3>
+						<?php
+						$drawer_services = function_exists( 'hello_elementor_get_cart_item_services' )
+							? hello_elementor_get_cart_item_services( $cart_item )
+							: array();
+						if ( ! empty( $drawer_services ) ) :
+							?>
+							<ul class="cart-item-services cart-item-services--compact">
+								<?php foreach ( $drawer_services as $drawer_service ) : ?>
+									<li class="cart-item-services__item">
+										<span class="cart-item-services__name"><?php echo esc_html( $drawer_service['name'] ); ?></span>
+										<?php if ( $drawer_service['price'] > 0 ) : ?>
+											<span class="cart-item-services__price">+ <?php echo esc_html( number_format_i18n( $drawer_service['price'] ) ); ?> <?php esc_html_e( 'تومان', 'hello-elementor' ); ?></span>
+										<?php endif; ?>
+									</li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endif; ?>
 					</div>
 					<button class="cart-item-delete" type="button" data-cart-item-key="<?php echo esc_attr( $cart_item_key ); ?>" aria-label="<?php echo esc_attr__( 'حذف محصول', 'hello-elementor' ); ?>">
 						<span class="material-symbols-outlined" aria-hidden="true">delete</span>
@@ -5240,7 +6840,13 @@ function hello_elementor_ajax_header_cart_update() {
 
 	$cart->calculate_totals();
 
-	wp_send_json_success( hello_elementor_get_header_cart_payload() );
+	$payload = hello_elementor_get_header_cart_payload();
+
+	if ( ! empty( $_POST['pardis_cart'] ) ) {
+		$payload['page'] = hello_elementor_get_pardis_cart_page_payload();
+	}
+
+	wp_send_json_success( $payload );
 }
 add_action( 'wp_ajax_hello_header_cart_update', 'hello_elementor_ajax_header_cart_update' );
 add_action( 'wp_ajax_nopriv_hello_header_cart_update', 'hello_elementor_ajax_header_cart_update' );

@@ -123,9 +123,12 @@ if ( preg_match( '/<main[^>]*>[\s\S]*?<\/main>/', $html, $m ) ) {
 			}
 		}
 
+		// آرشیو فروشگاه فقط محصولات تخفیف‌خورده (هوک در functions.php با hello_on_sale=1)
+		$shop_on_sale_url = $shop_url ? add_query_arg( 'hello_on_sale', '1', $shop_url ) : '';
+
 		$carousel_view_all_urls = array(
-			// محصولات ویژه (تخفیف‌خورده) – اگر صفحهٔ خاصی نداری، روی شاپ کلی می‌ماند
-			'featured'       => $shop_url,
+			// محصولات ویژه → صفحهٔ فروشگاه، فقط حراج
+			'featured'       => $shop_on_sale_url ? $shop_on_sale_url : $shop_url,
 			// لپ‌تاپ‌های ایسوس
 			'smart-living-2' => 'https://www.pardisstore.com/products/laptops/asus/',
 			// لپ‌تاپ‌های لنوو
@@ -137,6 +140,8 @@ if ( preg_match( '/<main[^>]*>[\s\S]*?<\/main>/', $html, $m ) ) {
 			// لپ‌تاپ‌های ایسر
 			'exclusive'      => 'https://www.pardisstore.com/products/laptops/acer/',
 		);
+
+		$carousel_view_all_urls = apply_filters( 'hello_elementor_front_page_carousel_view_all_urls', $carousel_view_all_urls, $shop_url, $shop_on_sale_url );
 
 		// فقط محصولات موجود + دارای قیمت (محصولات بدون قیمت/ناموجود نمایش داده نشوند)
 		$required_product_filters = array(
@@ -270,9 +275,11 @@ if ( preg_match( '/<main[^>]*>[\s\S]*?<\/main>/', $html, $m ) ) {
 		<?php
 		while ( $blog_query->have_posts() ) :
 			$blog_query->the_post();
+			$post_link = get_permalink();
 			?>
 			<article class="blog-card">
 				<div class="blog-card-image">
+					<a class="blog-card-image-link" href="<?php echo esc_url( $post_link ); ?>" aria-label="<?php echo esc_attr( get_the_title() ); ?>">
 					<?php
 					if ( has_post_thumbnail() ) {
 						$img_url = get_the_post_thumbnail_url( get_the_ID(), 'medium_large' );
@@ -281,6 +288,7 @@ if ( preg_match( '/<main[^>]*>[\s\S]*?<\/main>/', $html, $m ) ) {
 					}
 					?>
 					<img src="<?php echo esc_url( $img_url ); ?>" alt="<?php echo esc_attr( get_the_title() ); ?>" />
+					</a>
 					<?php
 					$cats = get_the_category();
 					if ( ! empty( $cats ) ) :
@@ -289,8 +297,10 @@ if ( preg_match( '/<main[^>]*>[\s\S]*?<\/main>/', $html, $m ) ) {
 					<?php endif; ?>
 				</div>
 				<div class="blog-card-body">
-					<h3 class="blog-card-title"><?php echo esc_html( get_the_title() ); ?></h3>
-					<a class="blog-card-link" href="<?php the_permalink(); ?>">
+					<h3 class="blog-card-title">
+						<a class="blog-card-title-link" href="<?php echo esc_url( $post_link ); ?>"><?php echo esc_html( get_the_title() ); ?></a>
+					</h3>
+					<a class="blog-card-link" href="<?php echo esc_url( $post_link ); ?>">
 						<?php esc_html_e( 'ادامه مطلب', 'hello-elementor' ); ?>
 						<span class="material-symbols-outlined icon-sm">chevron_left</span>
 					</a>

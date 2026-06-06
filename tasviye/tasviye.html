@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+	<meta charset="utf-8"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+	<title>Pardis Store - Address &amp; Shipping</title>
+	<link href="tasviye.css" rel="stylesheet"/>
+</head>
+<body class="tasviye-page">
+	<main class="tasviye-main" id="content">
+		<div class="tasviye-container">
+		<header class="tasviye-page-head">
+			<h1 class="tasviye-page-head__title">
+				<span class="tasviye-icon tasviye-icon--xl tasviye-icon--primary" aria-hidden="true">receipt_long</span>
+				تسویه حساب
+			</h1>
+		</header>
+		<div class="tasviye-layout">
+			<div class="tasviye-layout__main">
+				<!-- Progress Stepper -->
+				<div class="tasviye-stepper" aria-label="مراحل تسویه حساب">
+					<div class="tasviye-stepper__step">
+						<div class="tasviye-stepper__circle tasviye-stepper__circle--done">
+							<span class="tasviye-icon tasviye-icon--sm tasviye-icon--filled" aria-hidden="true">check</span>
+						</div>
+						<span class="tasviye-stepper__label">سبد خرید</span>
+					</div>
+					<div class="tasviye-stepper__step">
+						<div class="tasviye-stepper__circle tasviye-stepper__circle--active">
+							<span>۲</span>
+						</div>
+						<span class="tasviye-stepper__label tasviye-stepper__label--active">آدرس و ارسال</span>
+					</div>
+					<div class="tasviye-stepper__step">
+						<div class="tasviye-stepper__circle tasviye-stepper__circle--pending">
+							<span>۳</span>
+						</div>
+						<span class="tasviye-stepper__label">پرداخت</span>
+					</div>
+				</div>
+
+				<!-- Recipient Information -->
+				<section class="tasviye-card">
+					<h2 class="tasviye-card__title">
+						<span class="tasviye-icon tasviye-icon--primary tasviye-icon--filled" aria-hidden="true">person</span>
+						اطلاعات تحویل گیرنده
+					</h2>
+					<div class="tasviye-form__grid">
+						<div class="tasviye-field">
+							<label class="tasviye-field__label" for="tasviye-first-name">نام</label>
+							<input class="tasviye-field__input" id="tasviye-first-name" type="text" placeholder="مثال: علی"/>
+						</div>
+						<div class="tasviye-field">
+							<label class="tasviye-field__label" for="tasviye-last-name">نام خانوادگی</label>
+							<input class="tasviye-field__input" id="tasviye-last-name" type="text" placeholder="مثال: محمدی"/>
+						</div>
+						<div class="tasviye-field">
+							<label class="tasviye-field__label" for="tasviye-mobile">شماره موبایل</label>
+							<input class="tasviye-field__input tasviye-field__input--ltr" id="tasviye-mobile" type="tel" placeholder="0912 345 6789"/>
+						</div>
+						<div class="tasviye-field">
+							<label class="tasviye-field__label" for="tasviye-national-id">کد ملی</label>
+							<input class="tasviye-field__input tasviye-field__input--ltr" id="tasviye-national-id" type="text" placeholder="1234567890"/>
+						</div>
+					</div>
+				</section>
+			</div>
+
+			<aside class="tasviye-layout__aside">
+				<!-- Shipping -->
+				<section class="tasviye-card">
+					<h2 class="tasviye-card__title">
+						<span class="tasviye-icon tasviye-icon--primary tasviye-icon--filled" aria-hidden="true">local_shipping</span>
+						روش ارسال
+					</h2>
+					<div class="tasviye-option-list">
+						<label class="tasviye-option">
+							<span class="tasviye-option__main">
+								<input class="tasviye-option__radio" name="shipping" type="radio" checked/>
+								<span class="tasviye-option__text">
+									<span class="tasviye-option__title">ارسال اکسپرس</span>
+									<span class="tasviye-option__desc">تحویل ۱ تا ۲ روز کاری</span>
+								</span>
+							</span>
+							<span class="tasviye-option__price">
+								<span>۵۹,۰۰۰</span>
+								<span class="tasviye-option__price-unit">تومان</span>
+							</span>
+						</label>
+						<label class="tasviye-option">
+							<span class="tasviye-option__main">
+								<input class="tasviye-option__radio" name="shipping" type="radio"/>
+								<span class="tasviye-option__text">
+									<span class="tasviye-option__title">پست پیشتاز</span>
+									<span class="tasviye-option__desc">تحویل ۳ تا ۵ روز کاری</span>
+								</span>
+							</span>
+							<span class="tasviye-option__price tasviye-option__price--muted">
+								<span>۳۵,۰۰۰</span>
+								<span class="tasviye-option__price-unit">تومان</span>
+							</span>
+						</label>
+					</div>
+				</section>
+
+				<!-- Payment -->
+				<section class="tasviye-card">
+					<h2 class="tasviye-card__title">
+						<span class="tasviye-icon tasviye-icon--primary tasviye-icon--filled" aria-hidden="true">payments</span>
+						روش پرداخت
+					</h2>
+					<div class="tasviye-option-list">
+						<label class="tasviye-option">
+							<span class="tasviye-option__main">
+								<input class="tasviye-option__radio" name="payment_method" type="radio" checked/>
+								<span class="tasviye-option__text">
+									<span class="tasviye-option__title-row">
+										<span class="tasviye-option__title">پرداخت اینترنتی</span>
+										<span class="tasviye-option__badge">پیشنهادی</span>
+									</span>
+									<span class="tasviye-option__desc">امن و سریع با کلیه کارت‌های بانکی</span>
+								</span>
+							</span>
+							<span class="tasviye-icon tasviye-icon--primary tasviye-option__icon-end" aria-hidden="true">credit_card</span>
+						</label>
+						<label class="tasviye-option">
+							<span class="tasviye-option__main">
+								<input class="tasviye-option__radio" name="payment_method" type="radio"/>
+								<span class="tasviye-option__text">
+									<span class="tasviye-option__title">پرداخت در محل</span>
+									<span class="tasviye-option__desc">مخصوص شهرهای منتخب (نقدی یا کارتخوان)</span>
+								</span>
+							</span>
+							<span class="tasviye-icon tasviye-icon--muted tasviye-option__icon-end" aria-hidden="true">handshake</span>
+						</label>
+						<label class="tasviye-option">
+							<span class="tasviye-option__main">
+								<input class="tasviye-option__radio" name="payment_method" type="radio"/>
+								<span class="tasviye-option__text">
+									<span class="tasviye-option__title">کارت به کارت</span>
+									<span class="tasviye-option__desc">ارسال فیش واریزی در مرحله بعد</span>
+								</span>
+							</span>
+							<span class="tasviye-icon tasviye-icon--muted tasviye-option__icon-end" aria-hidden="true">account_balance</span>
+						</label>
+					</div>
+				</section>
+
+				<!-- Order Summary -->
+				<div class="tasviye-card tasviye-summary">
+					<h3 class="tasviye-summary__title">خلاصه سفارش</h3>
+					<div class="tasviye-summary__rows">
+						<div class="tasviye-summary__row">
+							<span>قیمت کالاها (۳ کالا)</span>
+							<span class="tasviye-summary__amount">
+								<span>۲,۴۵۰,۰۰۰</span>
+								<span class="tasviye-summary__amount-unit">تومان</span>
+							</span>
+						</div>
+						<div class="tasviye-summary__row">
+							<span>هزینه ارسال</span>
+							<span class="tasviye-summary__amount">
+								<span>۵۹,۰۰۰</span>
+								<span class="tasviye-summary__amount-unit">تومان</span>
+							</span>
+						</div>
+					</div>
+					<div class="tasviye-summary__total">
+						<span>مبلغ قابل پرداخت</span>
+						<span class="tasviye-summary__total-value">
+							<span>۲,۵۰۹,۰۰۰</span>
+							<span class="tasviye-summary__total-unit">تومان</span>
+						</span>
+					</div>
+					<button class="tasviye-btn" type="button">
+						ادامه جهت پرداخت
+						<span class="tasviye-icon tasviye-icon--sm" aria-hidden="true">arrow_back</span>
+					</button>
+					<p class="tasviye-summary__note">
+						<span class="tasviye-icon tasviye-icon--sm" aria-hidden="true">verified_user</span>
+						پرداخت امن و تضمین شده
+					</p>
+				</div>
+			</aside>
+		</div>
+		</div>
+	</main>
+</body>
+</html>

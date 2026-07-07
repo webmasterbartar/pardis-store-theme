@@ -1139,6 +1139,92 @@ function hello_elementor_is_blog_posts_index() {
 }
 
 /**
+ * جستجوی محصول (هدر فروشگاه) — نه جستجوی مقالات مجله.
+ *
+ * @param WP_Query|null $query کوئری؛ در pre_get_posts پاس بده.
+ * @return bool
+ */
+function hello_elementor_is_product_search_request( $query = null ) {
+	if ( isset( $_GET['s'], $_GET['post_type'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$search_term    = sanitize_text_field( wp_unslash( (string) $_GET['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$requested_type = sanitize_text_field( wp_unslash( (string) $_GET['post_type'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		if ( '' !== $search_term && hello_elementor_query_includes_post_type( $requested_type, 'product' ) ) {
+			return true;
+		}
+	}
+
+	// /shop/?s=... بدون post_type (فرم استاندارد ووکامرس).
+	if ( isset( $_GET['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$search_term = sanitize_text_field( wp_unslash( (string) $_GET['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' !== $search_term && function_exists( 'is_shop' ) && is_shop() ) {
+			return true;
+		}
+	}
+
+	if ( $query instanceof WP_Query ) {
+		$locked_term = $query->get( 'hello_ps_title_search' );
+		if ( is_string( $locked_term ) && '' !== trim( $locked_term ) ) {
+			return true;
+		}
+
+		if ( ! $query->is_search() ) {
+			return false;
+		}
+
+		return hello_elementor_query_includes_post_type( $query->get( 'post_type' ), 'product' );
+	}
+
+	if ( is_search() ) {
+		return hello_elementor_query_includes_post_type( get_query_var( 'post_type' ), 'product' );
+	}
+
+	return false;
+}
+
+/**
+ * عبارت جستجوی محصول از کوئری یا URL.
+ *
+ * @param WP_Query|null $query کوئری.
+ * @return string
+ */
+function hello_elementor_get_product_search_term( $query = null ) {
+	if ( $query instanceof WP_Query ) {
+		$locked_term = $query->get( 'hello_ps_title_search' );
+		if ( is_string( $locked_term ) && '' !== trim( $locked_term ) ) {
+			return trim( $locked_term );
+		}
+
+		$term = $query->get( 's' );
+		if ( is_string( $term ) && '' !== trim( $term ) ) {
+			return trim( $term );
+		}
+	}
+
+	if ( isset( $_GET['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$term = sanitize_text_field( wp_unslash( (string) $_GET['s'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' !== $term ) {
+			return $term;
+		}
+	}
+
+	return trim( (string) get_search_query( false ) );
+}
+
+/**
+ * @param mixed  $post_type مقدار post_type کوئری.
+ * @param string $needle    نوع پست مورد نظر.
+ * @return bool
+ */
+function hello_elementor_query_includes_post_type( $post_type, $needle ) {
+	if ( is_array( $post_type ) ) {
+		return in_array( $needle, $post_type, true );
+	}
+
+	return (string) $post_type === $needle;
+}
+
+/**
  * @return bool
  */
 function hello_elementor_should_load_pardis_blog_archive_assets() {
@@ -1146,7 +1232,11 @@ function hello_elementor_should_load_pardis_blog_archive_assets() {
 		return false;
 	}
 
-	if ( hello_elementor_is_blog_posts_index() || is_category() || is_tag() || is_author() || is_date() || is_search() ) {
+	if ( hello_elementor_is_blog_posts_index() || is_category() || is_tag() || is_author() || is_date() ) {
+		return true;
+	}
+
+	if ( is_search() && ! hello_elementor_is_product_search_request() ) {
 		return true;
 	}
 
@@ -1305,11 +1395,200 @@ function hello_elementor_magazine_archive_query( $query ) {
 		$query->set( 'posts_per_page', 12 );
 	}
 
-	if ( $query->is_search() ) {
-		$query->set( 'post_type', 'post' );
+	if ( $query->is_search() || hello_elementor_is_product_search_request( $query ) ) {
+		if ( hello_elementor_is_product_search_request( $query ) ) {
+			$search_term = hello_elementor_get_product_search_term( $query );
+			if ( '' !== $search_term ) {
+				$query->set( 's', $search_term );
+				$query->set( 'hello_ps_title_search', $search_term );
+			}
+			$query->set( 'post_type', 'product' );
+			$query->set( 'search_columns', array( 'post_title' ) );
+			return;
+		}
+
+		if ( $query->is_search() ) {
+			$query->set( 'post_type', 'post' );
+		}
 	}
 }
 add_action( 'pre_get_posts', 'hello_elementor_magazine_archive_query' );
+
+/**
+ * جستجوی محصول هدر — اطمینان از اعمال s بعد از هوک‌های ووکامرس.
+ *
+ * @param WP_Query $query کوئری اصلی.
+ */
+function hello_elementor_product_search_query( $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! hello_elementor_is_product_search_request( $query ) ) {
+		return;
+	}
+
+	$search_term = hello_elementor_get_product_search_term( $query );
+	if ( '' === $search_term ) {
+		return;
+	}
+
+	$query->set( 's', $search_term );
+	$query->set( 'hello_ps_title_search', $search_term );
+	$query->set( 'post_type', 'product' );
+	$query->set( 'search_columns', array( 'post_title' ) );
+
+	// پرچم‌ها در parse_query زودتر ست شده‌اند؛ برای ووکامرس دوباره هماهنگ کن.
+	$query->is_search           = true;
+	$query->is_archive           = true;
+	$query->is_post_type_archive = true;
+}
+add_action( 'pre_get_posts', 'hello_elementor_product_search_query', 5 );
+
+/**
+ * ID محصولاتی که همهٔ کلمات جستجو در post_title دارند.
+ *
+ * @param string $search_term عبارت جستجو.
+ * @param int    $limit       حداکثر نتیجه؛ 0 = بدون محدودیت (صفحه Enter).
+ * @return int[]
+ */
+function hello_elementor_product_search_query_title_ids( $search_term, $limit = 0 ) {
+	global $wpdb;
+
+	$search_term = trim( (string) $search_term );
+	if ( '' === $search_term ) {
+		return array();
+	}
+
+	$words = preg_split( '/\s+/u', $search_term, -1, PREG_SPLIT_NO_EMPTY );
+	if ( empty( $words ) ) {
+		return array();
+	}
+
+	$like_parts = array();
+	$prepare    = array();
+
+	foreach ( $words as $word ) {
+		$like_parts[] = 'post_title LIKE %s';
+		$prepare[]    = '%' . $wpdb->esc_like( $word ) . '%';
+	}
+
+	$sql = "SELECT ID FROM {$wpdb->posts}
+		WHERE post_type = 'product'
+		AND post_status = 'publish'
+		AND " . implode( ' AND ', $like_parts ) . '
+		ORDER BY post_title ASC';
+
+	if ( $limit > 0 ) {
+		$sql .= $wpdb->prepare( ' LIMIT %d', (int) $limit );
+	}
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$ids = $wpdb->get_col( $wpdb->prepare( $sql, $prepare ) );
+
+	return array_values( array_filter( array_map( 'absint', (array) $ids ) ) );
+}
+
+/**
+ * قفل نتایج جستجو با post__in (بعد از همهٔ هوک‌های ووکامرس).
+ *
+ * @param WP_Query $query کوئری اصلی.
+ */
+function hello_elementor_product_search_lock_results( $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! hello_elementor_is_product_search_request( $query ) ) {
+		return;
+	}
+
+	$search_term = hello_elementor_get_product_search_term( $query );
+	if ( '' === $search_term ) {
+		return;
+	}
+
+	$query->set( 'hello_ps_title_search', $search_term );
+	$query->set( 'post_type', 'product' );
+
+	$matching_ids = hello_elementor_product_search_query_title_ids( $search_term );
+	$query->set( 'post__in', ! empty( $matching_ids ) ? $matching_ids : array( 0 ) );
+	$query->set( 'orderby', 'post__in' );
+	$query->set( 's', $search_term );
+}
+add_action( 'pre_get_posts', 'hello_elementor_product_search_lock_results', 9999 );
+
+/**
+ * جلوگیری از کش شدن صفحهٔ نتایج جستجو (LiteSpeed / WP Rocket / …).
+ */
+function hello_elementor_product_search_bypass_cache() {
+	if ( ! hello_elementor_is_product_search_request() ) {
+		return;
+	}
+
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	if ( ! defined( 'DONOTCACHEOBJECT' ) ) {
+		define( 'DONOTCACHEOBJECT', true );
+	}
+
+	nocache_headers();
+
+	if ( has_action( 'litespeed_control_set_nocache' ) ) {
+		do_action( 'litespeed_control_set_nocache', 'hello product title search' );
+	}
+}
+add_action( 'template_redirect', 'hello_elementor_product_search_bypass_cache', 0 );
+
+/**
+ * SQL جستجوی محصول: فقط post_title و همهٔ کلمات (AND).
+ *
+ * @param string   $search SQL فعلی.
+ * @param WP_Query $query  کوئری.
+ * @return string
+ */
+function hello_elementor_product_search_posts_search( $search, $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! hello_elementor_is_product_search_request( $query ) ) {
+		return $search;
+	}
+
+	$term = hello_elementor_get_product_search_term( $query );
+	if ( '' === $term ) {
+		return $search;
+	}
+
+	global $wpdb;
+
+	$words = preg_split( '/\s+/u', $term, -1, PREG_SPLIT_NO_EMPTY );
+	if ( empty( $words ) ) {
+		return $search;
+	}
+
+	$conditions = array();
+	foreach ( $words as $word ) {
+		$like         = '%' . $wpdb->esc_like( $word ) . '%';
+		$conditions[] = $wpdb->prepare( "{$wpdb->posts}.post_title LIKE %s", $like );
+	}
+
+	$search = ' AND (' . implode( ' AND ', $conditions ) . ') ';
+
+	if ( ! is_user_logged_in() ) {
+		$search .= " AND ({$wpdb->posts}.post_password = '') ";
+	}
+
+	return $search;
+}
+add_filter( 'posts_search', 'hello_elementor_product_search_posts_search', 999, 2 );
+
+/**
+ * جستجوی محصولات هدر (Enter) — محدود به ستون post_title.
+ *
+ * @param string[] $search_columns ستون‌های جستجو.
+ * @param string   $search         عبارت جستجو.
+ * @param WP_Query $query          کوئری.
+ * @return string[]
+ */
+function hello_elementor_product_search_title_columns( $search_columns, $search, $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! hello_elementor_is_product_search_request( $query ) ) {
+		return $search_columns;
+	}
+
+	return array( 'post_title' );
+}
+add_filter( 'post_search_columns', 'hello_elementor_product_search_title_columns', 10, 3 );
 
 /**
  * Force custom Pardis blog archive templates.
@@ -1322,7 +1601,7 @@ function hello_elementor_force_pardis_blog_archive_template( $template ) {
 		return $template;
 	}
 
-	if ( is_search() ) {
+	if ( is_search() && ! hello_elementor_is_product_search_request() ) {
 		$search_template = get_theme_file_path( 'search.php' );
 		if ( file_exists( $search_template ) ) {
 			return $search_template;
@@ -1346,6 +1625,26 @@ function hello_elementor_force_pardis_blog_archive_template( $template ) {
 	return $template;
 }
 add_filter( 'template_include', 'hello_elementor_force_pardis_blog_archive_template', PHP_INT_MAX - 5 );
+
+/**
+ * قالب آرشیو محصول برای جستجوی هدر (Enter).
+ *
+ * @param string $template مسیر قالب.
+ * @return string
+ */
+function hello_elementor_force_product_search_template( $template ) {
+	if ( ! hello_elementor_is_product_search_request() ) {
+		return $template;
+	}
+
+	$archive_template = get_theme_file_path( 'woocommerce/archive-product.php' );
+	if ( file_exists( $archive_template ) ) {
+		return $archive_template;
+	}
+
+	return $template;
+}
+add_filter( 'template_include', 'hello_elementor_force_product_search_template', 99 );
 
 /**
  * @param int $post_id Post ID.
@@ -1697,8 +1996,8 @@ add_action( 'wp_enqueue_scripts', 'hello_elementor_woocommerce_scripts_styles', 
  */
 if ( ! function_exists( 'hello_elementor_woocommerce_archive_scripts_styles' ) ) {
 	function hello_elementor_woocommerce_archive_scripts_styles() {
-		// Only load on shop/archive pages
-		if ( ! is_shop() && ! is_product_category() && ! is_product_tag() && ! is_product_taxonomy() ) {
+		// Only load on shop/archive pages and product search.
+		if ( ! is_shop() && ! is_product_category() && ! is_product_tag() && ! is_product_taxonomy() && ! hello_elementor_is_product_search_request() ) {
 			return;
 		}
 
@@ -1793,8 +2092,8 @@ if ( ! function_exists( 'hello_elementor_filter_products_by_category' ) ) {
 			return;
 		}
 
-		// Only apply on shop/archive pages
-		if ( ! is_shop() && ! is_product_category() && ! is_product_tag() && ! is_product_taxonomy() ) {
+		// Only apply on shop/archive pages and product search.
+		if ( ! is_shop() && ! is_product_category() && ! is_product_tag() && ! is_product_taxonomy() && ! hello_elementor_is_product_search_request( $query ) ) {
 			return;
 		}
 
@@ -1934,7 +2233,7 @@ function hello_elementor_order_products_by_stock_clauses( $clauses, $query ) {
 		return $clauses;
 	}
 
-	if ( ! is_shop() && ! is_product_category() && ! is_product_tag() && ! is_product_taxonomy() ) {
+	if ( ! is_shop() && ! is_product_category() && ! is_product_tag() && ! is_product_taxonomy() && ! hello_elementor_is_product_search_request( $query ) ) {
 		return $clauses;
 	}
 
@@ -3836,125 +4135,293 @@ add_shortcode('change_cart_button_color_from_variations', 'custom_change_cart_bu
 add_action('wp_ajax_product_live_search', 'product_live_search_callback');
 add_action('wp_ajax_nopriv_product_live_search', 'product_live_search_callback');
 
-// تابع کالبک برای جستجوی زنده
-function product_live_search_callback() {
-    $search_query = sanitize_text_field($_POST['search_query']);
-    $results = array();
-    
-    
-    // جستجوی محصولات
-    $args = array(
-        'post_type' => 'product',
-        'post_status' => 'publish',
-        's' => $search_query,
-        'posts_per_page' => 30, // افزایش به 30 محصول
-        'orderby' => 'meta_value_num',
-        'meta_key' => '_stock',
-        'order' => 'DESC'
-    );
-    
-    $query = new WP_Query($args);
-    $results['products'] = array();
-    
-    if ($query->have_posts()) {
-        while ($query->have_posts()) {
-            $query->the_post();
-            $product = wc_get_product(get_the_ID());
-            
-            // دریافت ویژگی‌های محصول
-            $attributes = array();
-            $product_attributes = $product->get_attributes();
-            
-            // لیست ویژگی‌های مورد نظر
-            $desired_attributes = array('device-storage', 'ram-storage', 'geraphic-detail', 'cpu-series');
-            
-            foreach ($product_attributes as $attribute_name => $attribute) {
-                $clean_name = str_replace('pa_', '', $attribute_name);
-                
-                if (in_array($clean_name, $desired_attributes) && $attribute->get_visible()) {
-                    $attribute_label = wc_attribute_label($attribute->get_name());
-                    
-                    if ($attribute->is_taxonomy()) {
-                        $attribute_values = array();
-                        $terms = $attribute->get_terms();
-                        if (!empty($terms)) {
-                            foreach ($terms as $term) {
-                                $attribute_values[] = $term->name;
-                            }
-                        }
-                        $attribute_value = implode('، ', $attribute_values);
-                    } else {
-                        $attribute_value = implode('، ', $attribute->get_options());
-                    }
-                    
-                    if (!empty($attribute_value)) {
-                        $attributes[$clean_name] = $attribute_value;
-                    }
-                }
-            }
-            
-            $stock_status = $product->get_stock_status();
-            $stock_quantity = $product->get_stock_quantity();
-            $has_price = $product->get_price() > 0;
-            // دریافت تصویر شاخص محصول - فقط تصویر اصلی
-            $image_url = '';
-            
-            // استفاده از متد WooCommerce برای دریافت تصویر شاخص
-            $image_id = $product->get_image_id();
-            if ($image_id) {
-                // فقط سایز اصلی تصویر شاخص رو بگیر
-                $product_image = wp_get_attachment_image_src($image_id, 'full');
-                if ($product_image && !empty($product_image[0])) {
-                    $image_url = $product_image[0];
-                }
-            }
-            
-            // اگر تصویر شاخص نبود، از placeholder استفاده کن
-            if (empty($image_url)) {
-                $image_url = wc_placeholder_img_src('thumbnail');
-            }
-            
-            $results['products'][] = array(
-                'id' => get_the_ID(),
-                'title' => get_the_title(),
-                'price' => $product->get_price_html(),
-                'url' => get_permalink(),
-                'attributes' => $attributes,
-                'stock_status' => $stock_status,
-                'stock_quantity' => $stock_quantity,
-                'has_price' => $has_price,
-                'is_available' => ($stock_status === 'instock' && $stock_quantity > 0 && $has_price),
-                'image_url' => $image_url
-            );
-        }
-    }
-    
-    wp_reset_postdata();
-    
-    // مرتب‌سازی محصولات: موجود اول، ناموجود آخر
-    if (!empty($results['products'])) {
-        usort($results['products'], function($a, $b) {
-            if ($a['is_available'] === $b['is_available']) {
-                return 0;
-            }
-            return $a['is_available'] ? -1 : 1;
-        });
-    }
-    
-    wp_send_json($results);
+/**
+ * ویژگی‌های نمایش‌داده‌شده در dropdown جستجوی زنده.
+ *
+ * @return string[]
+ */
+function hello_elementor_live_search_attribute_keys() {
+	return array( 'device-storage', 'ram-storage', 'geraphic-detail', 'cpu-series' );
 }
+
+/**
+ * آیا محصول برای نمایش در جستجوی زنده «موجود + دارای قیمت» است؟
+ *
+ * @param WC_Product $product محصول.
+ * @return bool
+ */
+function hello_elementor_live_search_product_is_purchasable( $product ) {
+	if ( ! is_object( $product ) || ! method_exists( $product, 'is_in_stock' ) ) {
+		return false;
+	}
+
+	return $product->is_in_stock() && (float) $product->get_price() > 0;
+}
+
+/**
+ * اولویت نمایش در dropdown (هم‌راستا با آرشیو فروشگاه).
+ *
+ * @param WC_Product $product محصول.
+ * @return int 0=موجود+قیمت، 1=موجود بدون قیمت، 2=ناموجود.
+ */
+function hello_elementor_live_search_product_priority( $product ) {
+	if ( hello_elementor_live_search_product_is_purchasable( $product ) ) {
+		return 0;
+	}
+
+	if ( $product->is_in_stock() ) {
+		return 1;
+	}
+
+	return 2;
+}
+
+/**
+ * تبدیل محصول به آیتم JSON جستجوی زنده.
+ *
+ * @param WC_Product $product محصول.
+ * @return array|null
+ */
+function hello_elementor_live_search_format_product( $product ) {
+	if ( ! $product || ! $product->is_visible() ) {
+		return null;
+	}
+
+	$desired_attributes = hello_elementor_live_search_attribute_keys();
+	$attributes         = array();
+
+	foreach ( $desired_attributes as $clean_name ) {
+		$value = $product->get_attribute( $clean_name );
+		if ( is_string( $value ) && '' !== trim( $value ) ) {
+			$attributes[ $clean_name ] = trim( $value );
+		}
+	}
+
+	$has_price = (float) $product->get_price() > 0;
+	$image_id  = $product->get_image_id();
+	$image_url = $image_id
+		? wp_get_attachment_image_url( $image_id, 'woocommerce_thumbnail' )
+		: wc_placeholder_img_src( 'woocommerce_thumbnail' );
+
+	return array(
+		'id'           => $product->get_id(),
+		'title'        => $product->get_name(),
+		'price'        => $product->get_price_html(),
+		'url'          => $product->get_permalink(),
+		'attributes'   => $attributes,
+		'has_price'    => $has_price,
+		'is_available' => hello_elementor_live_search_product_is_purchasable( $product ),
+		'priority'     => hello_elementor_live_search_product_priority( $product ),
+		'image_url'    => $image_url ? $image_url : wc_placeholder_img_src( 'woocommerce_thumbnail' ),
+	);
+}
+
+/**
+ * جستجوی سبک محصولات موجود+قیمت‌دار (جدول lookup ووکامرس).
+ *
+ * @param string $search_query عبارت جستجو.
+ * @param int    $limit        حداکثر نتیجه.
+ * @return int[]
+ */
+function hello_elementor_live_search_query_purchasable_ids( $search_query, $limit ) {
+	global $wpdb;
+
+	$search_query = trim( (string) $search_query );
+	if ( strlen( $search_query ) < 2 || $limit < 1 ) {
+		return array();
+	}
+
+	$like = '%' . $wpdb->esc_like( $search_query ) . '%';
+
+	// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+	$sql = $wpdb->prepare(
+		"SELECT DISTINCT posts.ID
+		FROM {$wpdb->posts} posts
+		INNER JOIN {$wpdb->wc_product_meta_lookup} lookup ON posts.ID = lookup.product_id
+		WHERE posts.post_type = 'product'
+		AND posts.post_status = 'publish'
+		AND lookup.stock_status = 'instock'
+		AND lookup.min_price > 0
+		AND (
+			posts.post_title LIKE %s
+			OR posts.post_excerpt LIKE %s
+			OR posts.post_content LIKE %s
+			OR lookup.sku LIKE %s
+		)
+		ORDER BY posts.post_title ASC
+		LIMIT %d",
+		$like,
+		$like,
+		$like,
+		$like,
+		$limit
+	);
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$ids = $wpdb->get_col( $sql );
+
+	return array_values( array_filter( array_map( 'absint', (array) $ids ) ) );
+}
+
+/**
+ * ID محصولات dropdown — عنوان (AND) + اولویت موجودی در SQL + LIMIT.
+ *
+ * @param string $search_term عبارت جستجو.
+ * @param int    $limit       حداکثر نتیجه.
+ * @return int[]
+ */
+function hello_elementor_live_search_query_product_ids( $search_term, $limit = 12 ) {
+	global $wpdb;
+
+	$search_term = trim( (string) $search_term );
+	if ( '' === $search_term || $limit < 1 ) {
+		return array();
+	}
+
+	$words = preg_split( '/\s+/u', $search_term, -1, PREG_SPLIT_NO_EMPTY );
+	if ( empty( $words ) ) {
+		return array();
+	}
+
+	$like_parts = array();
+	$prepare    = array();
+
+	foreach ( $words as $word ) {
+		$like_parts[] = 'posts.post_title LIKE %s';
+		$prepare[]    = '%' . $wpdb->esc_like( $word ) . '%';
+	}
+
+	$prepare[] = (int) $limit;
+
+	$sql = "SELECT posts.ID
+		FROM {$wpdb->posts} posts
+		INNER JOIN {$wpdb->wc_product_meta_lookup} lookup ON posts.ID = lookup.product_id
+		WHERE posts.post_type = 'product'
+		AND posts.post_status = 'publish'
+		AND " . implode( ' AND ', $like_parts ) . "
+		ORDER BY
+			CASE
+				WHEN lookup.stock_status = 'instock' AND lookup.min_price > 0 THEN 0
+				WHEN lookup.stock_status = 'instock' THEN 1
+				ELSE 2
+			END ASC,
+			posts.post_title ASC
+		LIMIT %d";
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$ids = $wpdb->get_col( $wpdb->prepare( $sql, $prepare ) );
+
+	return array_values( array_filter( array_map( 'absint', (array) $ids ) ) );
+}
+
+/**
+ * تابع کالبک برای جستجوی زنده (سبک — مناسب کاتالوگ بزرگ).
+ */
+function product_live_search_callback() {
+	$search_query = isset( $_POST['search_query'] )
+		? sanitize_text_field( wp_unslash( $_POST['search_query'] ) )
+		: '';
+
+	if ( strlen( $search_query ) < 2 || ! function_exists( 'WC' ) ) {
+		wp_send_json( array( 'products' => array() ) );
+	}
+
+	$result_limit = (int) apply_filters( 'hello_elementor_live_search_limit', 12 );
+	$result_limit = max( 4, min( 20, $result_limit ) );
+
+	$cache_key = 'hello_ls_' . md5( mb_strtolower( $search_query ) );
+	$cached    = get_transient( $cache_key );
+	if ( is_array( $cached ) ) {
+		wp_send_json( $cached );
+	}
+
+	$product_ids = hello_elementor_live_search_query_product_ids( $search_query, $result_limit );
+
+	if ( empty( $product_ids ) ) {
+		wp_send_json( array( 'products' => array() ) );
+	}
+
+	update_meta_cache( 'post', $product_ids );
+	update_object_term_cache( $product_ids, 'product' );
+
+	$products = array();
+
+	foreach ( $product_ids as $product_id ) {
+		$product   = wc_get_product( $product_id );
+		$formatted = hello_elementor_live_search_format_product( $product );
+
+		if ( null !== $formatted ) {
+			unset( $formatted['priority'] );
+			$products[] = $formatted;
+		}
+	}
+
+	$response = array( 'products' => $products );
+
+	set_transient(
+		$cache_key,
+		$response,
+		(int) apply_filters( 'hello_elementor_live_search_cache_ttl', 5 * MINUTE_IN_SECONDS )
+	);
+
+	wp_send_json( $response );
+}
+
+/**
+ * آدرس پایهٔ جستجوی محصول (صفحه فروشگاه ووکامرس).
+ *
+ * @return string
+ */
+function hello_elementor_get_product_search_base_url() {
+	if ( function_exists( 'wc_get_page_permalink' ) ) {
+		$shop_url = wc_get_page_permalink( 'shop' );
+		if ( $shop_url ) {
+			return $shop_url;
+		}
+	}
+
+	return home_url( '/' );
+}
+
+/**
+ * @param string $search_query عبارت جستجو.
+ * @return string
+ */
+function hello_elementor_get_product_search_url( $search_query = '' ) {
+	$args = array(
+		'post_type' => 'product',
+	);
+
+	if ( '' !== $search_query ) {
+		$args['s'] = $search_query;
+	}
+
+	return add_query_arg( $args, hello_elementor_get_product_search_base_url() );
+}
+
+/**
+ * لود CSS/JS جستجوی زنده (همیشه در فرانت؛ نه فقط هنگام رندر شورت‌کد بعد از wp_head).
+ */
+function hello_elementor_enqueue_live_search_assets() {
+	if ( is_admin() ) {
+		return;
+	}
+
+	wp_enqueue_style( 'live-search-style' );
+	wp_enqueue_script( 'live-search-script' );
+}
+add_action( 'wp_enqueue_scripts', 'hello_elementor_enqueue_live_search_assets', 30 );
 
 // افزودن شورت کد برای جستجوی زنده
 function live_search_shortcode() {
-    wp_enqueue_style('live-search-style');
-    wp_enqueue_script('live-search-script');
-    
     ob_start();
+    $search_action = hello_elementor_get_product_search_base_url();
     ?>
-    <div class="live-search-container">
+    <form class="live-search-container" role="search" method="get" action="<?php echo esc_url( $search_action ); ?>">
         <div class="search-input-wrapper">
-            <input type="text" id="live-search-input" placeholder="جستجو بین 30 هزار محصول...">
-            <button type="submit" class="search-submit">
+            <input type="search" id="live-search-input" name="s" placeholder="جستجو بین 30 هزار محصول..." autocomplete="off">
+            <input type="hidden" name="post_type" value="product">
+            <button type="submit" class="search-submit" aria-label="<?php echo esc_attr__( 'جستجو', 'hello-elementor' ); ?>">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -3962,7 +4429,7 @@ function live_search_shortcode() {
             </button>
         </div>
         <div id="live-search-results"></div>
-    </div>
+    </form>
     <?php
     return ob_get_clean();
 }
@@ -3970,6 +4437,8 @@ add_shortcode('live_product_search', 'live_search_shortcode');
 
 // ثبت استایل ها و اسکریپت ها
 function register_live_search_assets() {
+	$ajax_url = wp_json_encode( admin_url( 'admin-ajax.php' ) );
+
     wp_register_style('live-search-style', false);
     wp_add_inline_style('live-search-style', '
         .live-search-container {
@@ -4026,9 +4495,20 @@ function register_live_search_assets() {
             border-radius: 8px;
             box-shadow: 0 4px 6px rgba(0,0,0,0.05);
             display: none;
-            z-index: 1000;
+            z-index: 1001;
             max-height: 400px;
             overflow: hidden;
+        }
+        #live-search-results.is-open {
+            display: block;
+        }
+        #live-search-results.is-loading .search-results-inner {
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            font-size: 14px;
         }
         .search-results-inner {
             max-height: 400px;
@@ -4166,12 +4646,44 @@ function register_live_search_assets() {
     wp_register_script('live-search-script', false, array('jquery'));
     wp_add_inline_script('live-search-script', '
     jQuery(document).ready(function($) {
+        var ajaxUrl = ' . $ajax_url . ';
         var searchTimeout;
+        var liveSearchRequest;
+        var searchForm = $(".live-search-container");
         var searchInput = $("#live-search-input");
         var searchResults = $("#live-search-results");
-        var initialProductsToShow = 8; // نمایش 7.5 محصول اول
         var currentlyShownProducts = 0;
         var allProducts = [];
+
+        if (!searchInput.length || !searchResults.length) {
+            return;
+        }
+
+        // ارسال فرم با GET — بدون window.location دستی (جلوگیری از خراب شدن & در URL).
+        searchForm.on("submit", function(e) {
+            var query = $.trim(searchInput.val());
+            if (query.length < 2) {
+                e.preventDefault();
+                return false;
+            }
+            return true;
+        });
+
+        function openSearchResults() {
+            searchResults.addClass("is-open").show();
+        }
+
+        function closeSearchResults() {
+            searchResults.removeClass("is-open is-loading").hide().empty();
+        }
+
+        function showSearchMessage(message) {
+            searchResults
+                .removeClass("is-loading")
+                .empty()
+                .append(`<div class="search-results-inner"><div class="no-results">${message}</div></div>`);
+            openSearchResults();
+        }
         
         // تعریف عناوین فارسی برای هر ویژگی
         var attributeLabels = {
@@ -4182,6 +4694,11 @@ function register_live_search_assets() {
         };
         
         function showMoreProducts() {
+            var resultsInner = searchResults.find(".search-results-inner");
+            if (!resultsInner.length) {
+                return;
+            }
+
             var productsToAdd = allProducts.slice(currentlyShownProducts, currentlyShownProducts + 8);
             productsToAdd.forEach(function(product) {
                 var attributesHtml = "";
@@ -4201,7 +4718,7 @@ function register_live_search_assets() {
                 }
                 
                 var itemClass = product.is_available ? "search-result-item" : "search-result-item unavailable";
-                $(".search-results-inner").append(`
+                resultsInner.append(`
                     <a href="${product.url}" class="${itemClass}">
                         <div class="search-result-content">
                             <div class="search-result-header">
@@ -4216,84 +4733,82 @@ function register_live_search_assets() {
             });
             
             currentlyShownProducts += productsToAdd.length;
-            
-            // اضافه کردن کلاس has-more اگر محصولات بیشتری وجود دارد
+
             if (currentlyShownProducts < allProducts.length) {
-                $(".search-results-inner").addClass("has-more");
+                resultsInner.addClass("has-more");
             } else {
-                $(".search-results-inner").removeClass("has-more");
+                resultsInner.removeClass("has-more");
             }
         }
         
+        searchResults.on("scroll", ".search-results-inner", function() {
+            if ($(this).scrollTop() + $(this).innerHeight() >= this.scrollHeight - 100) {
+                showMoreProducts();
+            }
+        });
+
         searchInput.on("input", function() {
             clearTimeout(searchTimeout);
-            var query = $(this).val();
-            
+            var query = $.trim($(this).val());
+
+            if (liveSearchRequest && liveSearchRequest.readyState !== 4) {
+                liveSearchRequest.abort();
+            }
+
             if (query.length < 2) {
-                searchResults.hide();
+                closeSearchResults();
                 return;
             }
-            
+
+            searchResults
+                .removeClass("is-open")
+                .addClass("is-loading")
+                .empty()
+                .append(`<div class="search-results-inner">در حال جستجو...</div>`);
+            openSearchResults();
+
             searchTimeout = setTimeout(function() {
-                $.ajax({
-                    url: "' . admin_url('admin-ajax.php') . '",
+                liveSearchRequest = $.ajax({
+                    url: ajaxUrl,
                     type: "POST",
+                    dataType: "json",
                     data: {
                         action: "product_live_search",
                         search_query: query
                     },
                     success: function(response) {
-                        searchResults.empty().append(`<div class="search-results-inner"></div>`);
-                        var resultsInner = $(".search-results-inner");
+                        if (!response || !response.products) {
+                            showSearchMessage("خطا در دریافت نتایج");
+                            return;
+                        }
+
+                        searchResults.removeClass("is-loading").empty().append(`<div class="search-results-inner"></div>`);
                         currentlyShownProducts = 0;
-                        
-                        
-                        // ذخیره همه محصولات
-                        if (response.products && response.products.length > 0) {
-                            allProducts = response.products;
+                        allProducts = response.products;
+
+                        if (allProducts.length > 0) {
                             showMoreProducts();
                         } else {
-                            resultsInner.append(`
-                                <div class="no-results">محصولی یافت نشد</div>
-                            `);
+                            showSearchMessage("محصولی یافت نشد");
+                            return;
                         }
-                        
-                        searchResults.show();
-                        
-                        // اضافه کردن اسکرول برای نمایش بیشتر
-                        $(".search-results-inner").on("scroll", function() {
-                            if ($(this).scrollTop() + $(this).innerHeight() >= $(this)[0].scrollHeight - 100) {
-                                showMoreProducts();
-                            }
-                        });
+
+                        openSearchResults();
+                    },
+                    error: function(xhr, status) {
+                        if (status === "abort") {
+                            return;
+                        }
+
+                        showSearchMessage("خطا در جستجو — دوباره تلاش کنید");
                     }
                 });
-            }, 300);
-        });
-        
-        $(document).on("click", function(e) {
-            if (!$(e.target).closest(".live-search-container").length) {
-                searchResults.hide();
-            }
+            }, 200);
         });
 
-        // اضافه کردن عملکرد برای دکمه جستجو
-        $(".search-submit").on("click", function(e) {
-            e.preventDefault();
-            var query = searchInput.val();
-            if (query.length >= 2) {
-                window.location.href = "' . home_url('/') . '?s=" + encodeURIComponent(query) + "&post_type=product";
-            }
-        });
-        
-        // اضافه کردن عملکرد برای کلید اینتر
-        searchInput.on("keypress", function(e) {
-            if (e.which === 13) { // کلید اینتر
-                e.preventDefault();
-                var query = $(this).val();
-                if (query.length >= 2) {
-                    window.location.href = "' . home_url('/') . '?s=" + encodeURIComponent(query) + "&post_type=product";
-                }
+        $(document).on("click", function(e) {
+            if (!$(e.target).closest(".live-search-container").length) {
+                closeSearchResults();
             }
         });
     });
@@ -6862,4 +7377,191 @@ function remove_external_vazirmatn() {
 }
 add_action('wp_enqueue_scripts', 'remove_external_vazirmatn', 100);
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+/**
+ * Add Product ID column to WooCommerce products list and enable click-to-copy (single-file, place in theme's functions.php).
+ * Usage: paste this entire block into your theme's functions.php (or a site-specific plugin).
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Add a new "Product ID" column after the checkbox column.
+ */
+add_filter( 'manage_edit-product_columns', function ( $columns ) {
+	$new = array();
+	foreach ( $columns as $key => $label ) {
+		$new[ $key ] = $label;
+		if ( 'cb' === $key ) {
+			$new['apidc_product_id'] = __( 'Product ID', 'admin-product-id-copy' );
+		}
+	}
+	return $new;
+}, 15 );
+
+/**
+ * Render the Product ID column content.
+ */
+add_action( 'manage_product_posts_custom_column', function ( $column, $post_id ) {
+	if ( 'apidc_product_id' !== $column ) {
+		return;
+	}
+
+	$label = esc_html( $post_id );
+	$title = esc_attr__( 'Click to copy ID', 'admin-product-id-copy' );
+
+	// Accessible clickable element: role=button, tabindex, aria-label
+	printf(
+		'<span class="apidc-copy-product-id" data-id="%1$s" title="%2$s" tabindex="0" role="button" aria-label="%3$s">%4$s</span>',
+		esc_attr( $post_id ),
+		$title,
+		esc_attr__( 'Copy product ID', 'admin-product-id-copy' ),
+		$label
+	);
+}, 10, 2 );
+
+/**
+ * Enqueue inline JS & CSS only on the Products list admin screen.
+ */
+add_action( 'admin_enqueue_scripts', function () {
+	$screen = get_current_screen();
+	if ( ! $screen || 'edit-product' !== $screen->id ) {
+		return;
+	}
+
+	/* Register a dummy script handle so we can add inline JS without external file. */
+	$handle = 'apidc-admin-inline-js';
+	wp_register_script( $handle, '' ); // no src, we'll provide inline script
+	wp_enqueue_script( $handle );
+
+	$js = <<<'JS'
+(function () {
+	'use strict';
+
+	function fallbackCopyTextToClipboard(text) {
+		var textArea = document.createElement("textarea");
+		textArea.value = text;
+		textArea.style.position = "fixed";
+		textArea.style.top = 0;
+		textArea.style.left = 0;
+		textArea.style.width = '2em';
+		textArea.style.height = '2em';
+		textArea.style.padding = 0;
+		textArea.style.border = 'none';
+		textArea.style.outline = 'none';
+		textArea.style.boxShadow = 'none';
+		textArea.style.background = 'transparent';
+		document.body.appendChild(textArea);
+		textArea.focus();
+		textArea.select();
+
+		try {
+			var successful = document.execCommand('copy');
+			document.body.removeChild(textArea);
+			return successful;
+		} catch (err) {
+			document.body.removeChild(textArea);
+			return false;
+		}
+	}
+
+	function copyText(text, el) {
+		if (!text) return;
+		if (navigator.clipboard && navigator.clipboard.writeText) {
+			navigator.clipboard.writeText(text).then(function () {
+				flash(el);
+			}).catch(function () {
+				if (fallbackCopyTextToClipboard(text)) flash(el);
+			});
+		} else {
+			if (fallbackCopyTextToClipboard(text)) flash(el);
+		}
+	}
+
+	function flash(el) {
+		if (!el) return;
+		el.classList.add('apidc-copied');
+		var oldTitle = el.getAttribute('title') || '';
+		el.setAttribute('title', 'Copied!');
+		setTimeout(function () {
+			el.classList.remove('apidc-copied');
+			el.setAttribute('title', oldTitle);
+		}, 900);
+	}
+
+	function onClickHandler(e) {
+		var t = e.target;
+		// closest support fallback
+		var el = (t.closest) ? t.closest('.apidc-copy-product-id') : (t.classList && t.classList.contains('apidc-copy-product-id') ? t : null);
+		if (!el) return;
+		var id = el.getAttribute('data-id');
+		copyText(id, el);
+	}
+
+	function onKeydownHandler(e) {
+		// support Enter and Space for accessibility
+		if (e.key === 'Enter' || e.key === ' ') {
+			var el = e.target;
+			if (el && el.classList && el.classList.contains('apidc-copy-product-id')) {
+				e.preventDefault();
+				var id = el.getAttribute('data-id');
+				copyText(id, el);
+			}
+		}
+	}
+
+	document.addEventListener('click', onClickHandler, false);
+	document.addEventListener('keydown', onKeydownHandler, false);
+})();
+JS;
+
+	wp_add_inline_script( $handle, $js );
+
+	/* Register a dummy style handle so we can output inline CSS */
+	$style_handle = 'apidc-admin-inline-css';
+	wp_register_style( $style_handle, '' );
+	wp_enqueue_style( $style_handle );
+
+	$css = '
+	.apidc-copy-product-id { cursor: pointer; text-decoration: underline; }
+	.apidc-copied { outline: 2px solid #46b450; padding: 0 3px; border-radius: 3px; }
+	';
+	wp_add_inline_style( $style_handle, $css );
+} );
+
+/**
+ * Optional: make the column sortable by ID (so clicking header sorts by ID).
+ * If you do not want sortable behavior, comment out or remove this block.
+ */
+add_filter( 'manage_edit-product_sortable_columns', function ( $columns ) {
+	$columns['apidc_product_id'] = 'ID';
+	return $columns;
+} );
+
+add_action( 'pre_get_posts', function ( $query ) {
+	if ( ! is_admin() ) {
+		return;
+	}
+	$orderby = isset( $_GET['orderby'] ) ? sanitize_text_field( wp_unslash( $_GET['orderby'] ) ) : '';
+	$post_type = isset( $_GET['post_type'] ) ? sanitize_text_field( wp_unslash( $_GET['post_type'] ) ) : '';
+	if ( 'product' === $post_type && 'ID' === $orderby ) {
+		// orderby ID is supported by WP_Query via 'ID' key
+		$query->set( 'orderby', 'ID' );
+		// preserve order param if provided
+	}
+}, 10, 1 );
 

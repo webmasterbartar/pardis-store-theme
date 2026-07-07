@@ -9,6 +9,47 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * آرگومان‌های wc_get_products برای محصولات تخفیف‌دار (on_sale در WC_Product_Query پشتیبانی نمی‌شود).
+ *
+ * @param array $args آرگومان‌های پایه.
+ * @return array
+ */
+function hello_elementor_front_page_on_sale_query_args( array $args ) {
+	unset( $args['on_sale'] );
+
+	if ( ! function_exists( 'wc_get_product_ids_on_sale' ) ) {
+		$args['include'] = array( 0 );
+		return $args;
+	}
+
+	$sale_ids = array_values( array_filter( array_map( 'absint', (array) wc_get_product_ids_on_sale() ) ) );
+	$args['include'] = ! empty( $sale_ids ) ? $sale_ids : array( 0 );
+
+	return $args;
+}
+
+/**
+ * آیا محصول واقعاً تخفیف دارد؟
+ *
+ * @param WC_Product $product محصول.
+ * @return bool
+ */
+function hello_elementor_front_page_product_is_discounted( $product ) {
+	if ( ! is_object( $product ) || ! method_exists( $product, 'is_on_sale' ) || ! $product->is_on_sale() ) {
+		return false;
+	}
+
+	if ( $product->is_type( 'variable' ) || $product->is_type( 'grouped' ) ) {
+		return true;
+	}
+
+	$regular = (float) $product->get_regular_price();
+	$sale    = (float) $product->get_sale_price();
+
+	return $regular > 0 && $sale > 0 && $sale < $regular;
+}
+
 get_header();
 
 $test_file = get_template_directory() . '/test/asli.html';
@@ -157,7 +198,11 @@ if ( preg_match( '/<main[^>]*>[\s\S]*?<\/main>/', $html, $m ) ) {
 		);
 
 		foreach ( $carousel_configs as $carousel_id => $config ) {
-			$base_args = $config['args'];
+			$base_args   = $config['args'];
+			$sale_only   = ( 'featured' === $carousel_id ) || ! empty( $base_args['on_sale'] );
+			if ( $sale_only ) {
+				$base_args = hello_elementor_front_page_on_sale_query_args( $base_args );
+			}
 			if ( ! isset( $base_args['status'] ) ) {
 				$base_args['status'] = 'publish';
 			}
@@ -180,7 +225,8 @@ if ( preg_match( '/<main[^>]*>[\s\S]*?<\/main>/', $html, $m ) ) {
 			$strict_count          = is_array( $products ) ? count( $products ) : 0;
 
 			// 2) اگر کمتر از تعداد هدف بود: باقی‌مانده را از همان کوئری/دسته (بدون شرط موجود+قیمت) پر کن
-			if ( $strict_count < $target_limit ) {
+			// کاروسل تخفیف‌دار: فقط همان محصولات حراج — بدون پر کردن با غیرتخفیف
+			if ( $strict_count < $target_limit && ! $sale_only ) {
 				$exclude_ids = array();
 				if ( ! empty( $products ) ) {
 					foreach ( $products as $p ) {
@@ -199,6 +245,18 @@ if ( preg_match( '/<main[^>]*>[\s\S]*?<\/main>/', $html, $m ) ) {
 				$fill_products = wc_get_products( $fill_args );
 				if ( ! empty( $fill_products ) ) {
 					$products = array_merge( $products, $fill_products );
+				}
+			}
+
+			if ( $sale_only && ! empty( $products ) ) {
+				$products = array_values(
+					array_filter(
+						$products,
+						'hello_elementor_front_page_product_is_discounted'
+					)
+				);
+				if ( count( $products ) > $target_limit ) {
+					$products = array_slice( $products, 0, $target_limit );
 				}
 			}
 

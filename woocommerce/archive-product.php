@@ -48,6 +48,12 @@ do_action( 'woocommerce_before_main_content' );
 			
 			if ( is_product_category() && $current_term instanceof WP_Term ) {
 				$page_title = $current_term->name;
+			} elseif ( function_exists( 'hello_elementor_is_product_search_request' ) && hello_elementor_is_product_search_request() ) {
+				$search_label = function_exists( 'hello_elementor_get_product_search_term' )
+					? hello_elementor_get_product_search_term()
+					: get_search_query();
+				/* translators: %s: search query. */
+				$page_title = sprintf( __( 'نتایج جستجو: %s', 'hello-elementor' ), $search_label );
 			} elseif ( is_shop() ) {
 				$page_title = woocommerce_page_title( false );
 			} else {

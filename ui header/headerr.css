@@ -225,6 +225,7 @@ button.ps-mobile-menu-trigger:active {
 }
 
 .ps-search-block .live-search-container {
+  position: relative;
   width: 100%;
 }
 
@@ -284,12 +285,17 @@ button.ps-mobile-menu-trigger:active {
 }
 
 .ps-search-block #live-search-results {
-  margin-top: 8px;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  margin-top: 0;
   border: 1px solid #dbe3f0;
   border-radius: 14px;
   box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
   overflow: hidden;
   background: #ffffff;
+  z-index: 1001;
 }
 
 .ps-search-block .search-results-inner {
